@@ -40,9 +40,16 @@ jobs:
           ACTOR: ${{ github.event.comment.user.login }}
           CMD: ${{ github.event.comment.body }}
         run: |
-          gh pr comment "$PR" --body "🚀 \`$CMD\` from @$ACTOR — queueing native auto-merge (rebase, delete branch). Will land once required checks pass."
+          gh pr comment "$PR" --body "🚀 \`$CMD\` from @$ACTOR — queueing native auto-merge (rebase). Will land once required checks pass."
 
-      - name: Enable native auto-merge (rebase, delete branch)
+      - name: Enable native auto-merge (rebase)
         env:
           PR: ${{ github.event.issue.number }}
-        run: gh pr merge "$PR" --auto --rebase --delete-branch
+        run: |
+          set -euo pipefail
+          # main and staging are long-lived: a promotion PR must not delete them.
+          head_ref=$(gh pr view "$PR" --json headRefName --jq '.headRefName')
+          case "$head_ref" in
+            main|staging) gh pr merge "$PR" --auto --rebase ;;
+            *)            gh pr merge "$PR" --auto --rebase --delete-branch ;;
+          esac
