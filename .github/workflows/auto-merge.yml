@@ -16,7 +16,14 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Enable native auto-merge (rebase, delete branch)
+      - name: Enable native auto-merge (rebase)
         env:
           PR: ${{ github.event.pull_request.number }}
-        run: gh pr merge "$PR" --auto --rebase --delete-branch
+        run: |
+          set -euo pipefail
+          # main and staging are long-lived: a promotion PR must not delete them.
+          head_ref=$(gh pr view "$PR" --json headRefName --jq '.headRefName')
+          case "$head_ref" in
+            main|staging) gh pr merge "$PR" --auto --rebase ;;
+            *)            gh pr merge "$PR" --auto --rebase --delete-branch ;;
+          esac
