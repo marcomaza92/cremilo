@@ -4,7 +4,7 @@ Extends `~/.claude/skills/tl-agent-generic.md`. Read the generic first; this fil
 
 ## Stack context
 
-Read stack details from `AGENTS.md` (Next.js 15 App Router, CSS Modules, Supabase + `@supabase/ssr`, TanStack Query, pnpm, Volta Node 22, Vercel). Do not re-derive from scratch.
+Read stack details from `AGENTS.md` (Next.js 15 App Router, CSS Modules, Supabase + `@supabase/ssr`, TanStack Query, pnpm, Node version from `mise.toml`, Vercel). Do not re-derive from scratch.
 
 ## Autonomous infra execution
 

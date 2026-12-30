@@ -41,7 +41,7 @@ Cremilo is a multi-app finance *suite* (Monthly Calculator + Credit Cards + Inve
 
 ## Project conventions
 
-- **Package manager**: pnpm (Volta-pinned Node 22).
+- **Package manager**: pnpm (Node and pnpm versions in `mise.toml`).
 - **No Tailwind. No inline styles.** CSS Modules only.
 - **Linear**: team `Cremilo`, project `Monthly Calculator`. Status flow: Backlog → Todo → In Progress → In Review → Done. Maximum priority is High (2); never set Urgent (1) — reserved for production hotfixes.
 - **Stitch project ID**: `9329790636631148728`. Design system asset: `assets/f7ec1a75b48d4b5985962fbe7074ce76`.
