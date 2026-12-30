@@ -1,4 +1,4 @@
-// Vendored from koseito-kit@4c467d6 (tools/naming.ts). Change it there, where its tests are, not here.
+// Vendored from koseito-kit@15f9b5a (tools/naming.ts). Change it there, where its tests are, not here.
 /**
  * Ticket, branch and PR naming for koseito-kit. One source: the ticket ID and its title.
  *
@@ -21,22 +21,46 @@ const SUBJECT = new RegExp(`^(?<type>${TYPES})(\\((?<scope>[a-z0-9-]+)\\))?: (?<
 export const ROLES: readonly string[] = ["DEV", "DESIGN", "DS", "QA", "BUG", "INFRA", "DOC", "GATE", "EPIC"];
 const TICKET_TITLE = new RegExp(`^\\[(?:${ROLES.join("|")})\\] (?<subject>.+)$`);
 // Also the one-letter codes of the older pipelines: D design, Q QA, I infra, G and G0 gates.
-const ROLE_IN_BRACKETS = new RegExp(`\\[(?:${ROLES.join("|")})(?:-[^\\]\\s]*)?\\]`, "i");
-// Capitals only, so that `rates[i]` stays ordinary text.
-const CODE_IN_BRACKETS = /\[(?:D|Q|I|G\d?)(?:-[^\]\s]*)?\]/;
+const CODE = /^(?:D|Q|I|G\d?)$/;
+// A tag with any suffix: `[DEV-XX]`, `[QA-01a]`, `[G0-C-4]`.
+const SUFFIXED_ROLE = new RegExp(`^\\[(?:${ROLES.join("|")})-[^\\]\\s]*\\]$`, "i");
+const SUFFIXED_CODE = /^\[(?:D|Q|I|G\d?)-[^\]\s]*\]$/;
+// What else may sit beside a tag inside the brackets, as in `[QA 01]`. Not single letters: `[A-D]` is a range.
+const FILLER = /^(?:\d+[a-z]?|XX|xx|n)$/;
 const NUMBERED = new RegExp(`\\b(?:${ROLES.join("|")}|D|Q|I|G\\d?(?:-[A-Z])?)-\\d+\\b`, "i");
 const SLUG_MAX = 40;
 export const LONG_LIVED: readonly string[] = ["staging", "main"];
+
+// One-letter codes count in capitals only, so that `rates[i]` stays ordinary text.
+function isTag(word: string): boolean {
+  return CODE.test(word) || ROLES.includes(word.replace(/\d+$/, "").toUpperCase());
+}
+
+/**
+ * The first bracketed text that is a tag with a suffix, or made of tags and numbers however punctuated.
+ * One exception: lowercase right after a `/` is a route name, as in `/docs/[doc]`.
+ */
+function bracketedTag(title: string): string | undefined {
+  // From every `[`, overlapping, so a tag inside doubled or stray brackets is also read on its own.
+  for (const found of title.matchAll(/(?=(\[[^\]]*\]))/g)) {
+    const group = String(found[1]);
+    if (/\/\[*$/.test(title.slice(0, found.index)) && group === group.toLowerCase()) continue;
+    if (SUFFIXED_ROLE.test(group) || SUFFIXED_CODE.test(group)) return group;
+    const words = group.match(/[A-Za-z0-9]+/g) ?? [];
+    if (words.some(isTag) && words.every((word) => isTag(word) || FILLER.test(word))) return group;
+  }
+  return undefined;
+}
 
 export function titleErrors(title: string): string[] {
   const errors: string[] = [];
   if (!SUBJECT.test(title)) {
     errors.push(`title must be 'type(scope): description' with no final period, got '${title}'`);
   }
-  const bracketed = ROLE_IN_BRACKETS.exec(title) ?? CODE_IN_BRACKETS.exec(title);
+  const bracketed = bracketedTag(title);
   const numbered = NUMBERED.exec(title);
   if (bracketed) {
-    errors.push(`title has a role tag (${bracketed[0]}); a tag goes once, at the start of the ticket title`);
+    errors.push(`title has a role tag (${bracketed}); a tag goes once, at the start of the ticket title`);
   } else if (numbered) {
     errors.push(`title has a numbered tag (${numbered[0]}); the ticket ID already numbers it`);
   }
