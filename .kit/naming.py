@@ -11,7 +11,7 @@ import argparse, re, sys, unicodedata
 
 TYPES = "feat|fix|chore|docs|refactor|test|ci|perf|style|build|revert"
 SUBJECT = rf"(?P<type>{TYPES})(\((?P<scope>[a-z0-9-]+)\))?: (?P<text>\S.*[^.\s])"
-TAG = re.compile(r"\b(DEV|DS|D|Q|G|I|BUG|DOC)-\d+\b")
+TAG = re.compile(r"\b(DEV|DS|D|Q|G|I|BUG|DOC)-\d+\b", re.I)
 SLUG_MAX = 40
 
 
@@ -36,7 +36,7 @@ def slug(text):
 
 def make(ticket, title):
     errors = title_errors(title)
-    if not re.fullmatch(r"[A-Z]+-\d+", ticket):
+    if not re.fullmatch(r"[A-Z]+-[0-9]+", ticket):
         errors.append(f"ticket ID must look like CRE-93, got {ticket!r}")
     m = re.fullmatch(SUBJECT, title)
     if m and not slug(m["text"]):
@@ -48,11 +48,11 @@ def make(ticket, title):
 
 def check(key, branch, pr_title, long_lived=("staging", "main")):
     """Return a list of problems; empty means the names are right."""
-    pr = re.fullmatch(rf"\[(?P<id>{re.escape(key)}-\d+)\] (?P<title>.+)", pr_title)
+    pr = re.fullmatch(rf"\[(?P<id>{re.escape(key)}-[0-9]+)\] (?P<title>.+)", pr_title)
     if branch in long_lived:  # promotion PR: many tickets, so no single ID
         return title_errors(pr["title"] if pr else pr_title)
     errors = []
-    br = re.fullmatch(rf"(?P<type>{TYPES})/(?P<id>{re.escape(key)}-\d+)-[a-z0-9]+(-[a-z0-9]+)*", branch)
+    br = re.fullmatch(rf"(?P<type>{TYPES})/(?P<id>{re.escape(key)}-[0-9]+)-[a-z0-9]+(-[a-z0-9]+)*", branch)
     if not br:
         errors.append(f"branch must be 'type/{key}-n-short-slug', got {branch!r}")
     if not pr:

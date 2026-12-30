@@ -18,7 +18,8 @@ class Naming(unittest.TestCase):
 
     def test_bad_input_is_refused(self):
         for ticket, title in [("93", TITLE), ("CRE-93", "Save the rate"), ("CRE-93", "fix: save the rate."),
-                              ("CRE-93", "fix: DEV-01 save rate"), ("CRE-93", "fix: ¿?¡!")]:
+                              ("CRE-93", "fix: DEV-01 save rate"),
+                              ("CRE-93", "fix: dev-01 save rate"), ("CRE-93", "feat(ds-02): add card"), ("CRE-٩", TITLE), ("CRE-93", "fix: ¿?¡!")]:
             with self.subTest(title=title), self.assertRaises(ValueError):
                 make(ticket, title)
 
