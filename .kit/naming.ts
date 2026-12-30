@@ -1,4 +1,4 @@
-// Vendored from koseito-kit@c28a76d (tools/naming.ts). Change it there, where its tests are, not here.
+// Vendored from koseito-kit@103e2da (tools/naming.ts). Change it there, where its tests are, not here.
 /**
  * Ticket, branch and PR naming for koseito-kit. One source: the ticket ID and its title.
  *
@@ -30,7 +30,8 @@ export function titleErrors(title: string): string[] {
 }
 
 export function slug(text: string): string {
-  const ascii = text.normalize("NFKD").replace(/\p{M}/gu, "");
+  // Accented letters keep their base letter; anything else outside ASCII is dropped, not turned into a dash.
+  const ascii = text.normalize("NFKD").replace(/\P{ASCII}/gu, "");
   let out = "";
   for (const word of ascii.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
     if (out && out.length + 1 + word.length > SLUG_MAX) break;
