@@ -7,7 +7,7 @@ Plugs the global generic skills (`~/.claude/skills/`) into this project's contex
 - **Name**: Cremilo
 - **Repo**: github.com/marcomaza92/cremilo
 - **Stack**: Next.js 15 (App Router) · TypeScript · CSS Modules · Supabase (auth + DB) · Vercel
-- **Package manager**: pnpm (Volta-pinned Node 22)
+- **Package manager**: pnpm (Node and pnpm versions in `mise.toml`)
 - **No Tailwind. No inline styles.** CSS Modules only.
 - **Design system**: `nequi` (local symlink at `~/www/personal/nequi`)
 - **Design tool**: Stitch — project ID `9329790636631148728`, design system asset `assets/f7ec1a75b48d4b5985962fbe7074ce76` (Mondrian Neobrutalism)
