@@ -1,7 +1,9 @@
 name: Naming
 
+# pull_request_target runs the workflow from the default branch, so a PR cannot edit or remove its own check.
+# Never check out or run the PR's code here.
 on:
-  pull_request:
+  pull_request_target:
     branches: [main, staging]
     types: [opened, edited, reopened, synchronize]
 
@@ -16,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
 
       # Branch and title are passed as environment variables, never written into the command.
       - run: python3 .kit/naming.py check --key CRE --branch "$BRANCH" --pr-title "$TITLE"
