@@ -20,8 +20,9 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
+      - uses: jdx/mise-action@v5
       # Branch and title are passed as environment variables, never written into the command.
-      - run: python3 .kit/naming.py check --key CRE --branch "$BRANCH" --pr-title "$TITLE"
+      - run: node .kit/naming.ts check --key CRE --branch "$BRANCH" --pr-title "$TITLE"
         env:
           # A fork's own `main` or `staging` is not a promotion, so it gets no exemption.
           BRANCH: ${{ (github.head_ref == 'main' || github.head_ref == 'staging') && github.event.pull_request.head.repo.full_name != github.repository && 'fork-head' || github.head_ref }}
