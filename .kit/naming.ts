@@ -1,10 +1,13 @@
-// Vendored from koseito-kit@103e2da (tools/naming.ts). Change it there, where its tests are, not here.
+// Vendored from koseito-kit@4c467d6 (tools/naming.ts). Change it there, where its tests are, not here.
 /**
  * Ticket, branch and PR naming for koseito-kit. One source: the ticket ID and its title.
  *
- *   node naming.ts make CRE-93 "fix(transactions): save the exchange rate"
+ *   node naming.ts make CRE-93 "[DEV] fix(transactions): save the exchange rate"
  *   node naming.ts check --key CRE --branch fix/CRE-93-save-the-exchange-rate \
  *        --pr-title "[CRE-93] fix(transactions): save the exchange rate"
+ *
+ * The role tag belongs to the start of the ticket title only: `make` requires it and leaves it out of
+ * the names, and neither `make` nor `check` accepts one inside the description.
  *
  * `check` exits 1 and says why. Run it in CI as a required check.
  * No imports outside Node: projects vendor this one file.
@@ -15,7 +18,13 @@ import { parseArgs } from "node:util";
 
 const TYPES = "feat|fix|chore|docs|refactor|test|ci|perf|style|build|revert";
 const SUBJECT = new RegExp(`^(?<type>${TYPES})(\\((?<scope>[a-z0-9-]+)\\))?: (?<text>\\S.*[^.\\s])$`);
-const TAG = /\b(DEV|DS|D|Q|G|I|BUG|DOC)-\d+\b/i;
+export const ROLES: readonly string[] = ["DEV", "DESIGN", "DS", "QA", "BUG", "INFRA", "DOC", "GATE", "EPIC"];
+const TICKET_TITLE = new RegExp(`^\\[(?:${ROLES.join("|")})\\] (?<subject>.+)$`);
+// Also the one-letter codes of the older pipelines: D design, Q QA, I infra, G and G0 gates.
+const ROLE_IN_BRACKETS = new RegExp(`\\[(?:${ROLES.join("|")})(?:-[^\\]\\s]*)?\\]`, "i");
+// Capitals only, so that `rates[i]` stays ordinary text.
+const CODE_IN_BRACKETS = /\[(?:D|Q|I|G\d?)(?:-[^\]\s]*)?\]/;
+const NUMBERED = new RegExp(`\\b(?:${ROLES.join("|")}|D|Q|I|G\\d?(?:-[A-Z])?)-\\d+\\b`, "i");
 const SLUG_MAX = 40;
 export const LONG_LIVED: readonly string[] = ["staging", "main"];
 
@@ -24,8 +33,13 @@ export function titleErrors(title: string): string[] {
   if (!SUBJECT.test(title)) {
     errors.push(`title must be 'type(scope): description' with no final period, got '${title}'`);
   }
-  const tag = TAG.exec(title);
-  if (tag) errors.push(`title has a pipeline tag (${tag[0]}); use a label`);
+  const bracketed = ROLE_IN_BRACKETS.exec(title) ?? CODE_IN_BRACKETS.exec(title);
+  const numbered = NUMBERED.exec(title);
+  if (bracketed) {
+    errors.push(`title has a role tag (${bracketed[0]}); a tag goes once, at the start of the ticket title`);
+  } else if (numbered) {
+    errors.push(`title has a numbered tag (${numbered[0]}); the ticket ID already numbers it`);
+  }
   return errors;
 }
 
@@ -41,13 +55,16 @@ export function slug(text: string): string {
 }
 
 export function make(ticket: string, title: string): { branch: string; prTitle: string } {
-  const errors = titleErrors(title);
+  const tagged = TICKET_TITLE.exec(title)?.groups?.subject;
+  const text = tagged ?? title;
+  const errors = titleErrors(text);
+  if (tagged === undefined) errors.unshift(`ticket title must start with one of [${ROLES.join("] [")}], got '${title}'`);
   if (!/^[A-Z]+-\d+$/.test(ticket)) errors.push(`ticket ID must look like CRE-93, got '${ticket}'`);
-  const subject = SUBJECT.exec(title)?.groups;
+  const subject = SUBJECT.exec(text)?.groups;
   const short = slug(subject?.text ?? "");
   if (subject && !short) errors.push("description has no letters or digits to build a branch name from");
   if (errors.length > 0 || !subject) throw new Error(errors.join("; "));
-  return { branch: `${subject.type}/${ticket}-${short}`, prTitle: `[${ticket}] ${title}` };
+  return { branch: `${subject.type}/${ticket}-${short}`, prTitle: `[${ticket}] ${text}` };
 }
 
 /** Problems with the names; an empty list means they are right. */
