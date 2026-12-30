@@ -1,0 +1,9 @@
+.banner {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-error-container);
+  border: var(--border-width) solid var(--color-error);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-on-error-container);
+}

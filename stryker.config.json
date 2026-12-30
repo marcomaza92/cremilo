@@ -1,0 +1,8 @@
+{
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["utils/entries/*.ts"],
+  "reporters": ["clear-text"],
+  "thresholds": { "high": 90, "low": 80, "break": 80 },
+  "incremental": false
+}
