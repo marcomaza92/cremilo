@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ErrorBanner from "@/app/components/ErrorBanner/ErrorBanner";
 import styles from "./ItemForm.module.css";
 
 export type Currency = "ARS" | "USD";
@@ -21,6 +22,8 @@ export interface ItemFormProps {
   item?: Partial<ItemFormData> & { id?: string };
   /** Pre-filled rate for USD mode (from global config). */
   globalRate?: number;
+  /** Why the last save failed. The form stays open with what was typed. */
+  error?: string | null;
   onSave: (data: ItemFormData) => void;
   onCancel: () => void;
 }
@@ -48,6 +51,7 @@ function initialState(item?: ItemFormProps["item"], globalRate?: number): ItemFo
 export default function ItemForm({
   item,
   globalRate,
+  error,
   onSave,
   onCancel,
 }: ItemFormProps) {
@@ -60,10 +64,13 @@ export default function ItemForm({
 
   const isEdit = Boolean(item?.id);
 
-  /* Focus trap + Escape to cancel */
+  /* Once, so that a later render does not move focus away from where the user is. */
   useEffect(() => {
     firstFocusable.current?.focus();
+  }, []);
 
+  /* Focus trap + Escape to cancel */
+  useEffect(() => {
     function handleKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         onCancel();
@@ -316,6 +323,8 @@ export default function ItemForm({
               </select>
             </div>
           </div>
+
+          {error && <ErrorBanner message={error} />}
 
           {/* Actions */}
           <div className={styles.actions}>
