@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb, rent } from "@/utils/entries/__tests__/fakeDb";
 import GastosFijosSection from "../GastosFijosSection";
@@ -25,6 +25,16 @@ const method = () => screen.getByLabelText<HTMLSelectElement>("Payment Method");
 async function rowAction(action: "Edit" | "Delete") {
   fireEvent.click(await screen.findByRole("button", { name: "Row actions" }));
   fireEvent.click(screen.getByRole("menuitem", { name: action }));
+}
+
+/** Keeps every write waiting until the returned function is called. */
+function holdWrites() {
+  let release = () => {};
+  fake.state.hold = new Promise<void>((resolve) => (release = resolve));
+  return async () => {
+    release();
+    await new Promise((resolve) => setTimeout(resolve));
+  };
 }
 
 function fillNewEntry() {
@@ -89,6 +99,72 @@ describe.each(sections)("%s section", (section, Section) => {
     await rowAction("Delete");
     expect((await screen.findByRole("alert")).textContent).toContain('Could not delete "Rent"');
     expect(screen.getByText("Rent")).toBeTruthy();
+  });
+
+  it("ignores a second delete while the first is waiting", async () => {
+    render(<Section />);
+    await screen.findByText("Rent");
+    const release = holdWrites();
+    await rowAction("Delete");
+    await rowAction("Delete");
+    await act(release);
+    expect(screen.queryByText("Rent")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("opens no form for an entry that is being deleted", async () => {
+    render(<Section />);
+    await screen.findByText("Rent");
+    const release = holdWrites();
+    await rowAction("Delete");
+    await rowAction("Edit");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(release);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("MC-16: allows another try after a failed delete", async () => {
+    render(<Section />);
+    await screen.findByText("Rent");
+    fake.state.fault = "error";
+    await rowAction("Delete");
+    await screen.findByRole("alert");
+    fake.state.fault = undefined;
+    await rowAction("Delete");
+    await vi.waitFor(() => expect(screen.queryByText("Rent")).toBeNull());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("MC-16: an old error is gone when a form opens", async () => {
+    render(<Section />);
+    await screen.findByText("Rent");
+    fake.state.fault = "error";
+    await rowAction("Delete");
+    await screen.findByRole("alert");
+    fireEvent.click(button(/add item/i));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a newly opened form when an earlier save finishes", async () => {
+    render(<Section />);
+    await rowAction("Edit");
+    const release = holdWrites();
+    fireEvent.click(button("SAVE CHANGES"));
+    fireEvent.click(button("CANCEL"));
+    fireEvent.click(button(/add item/i));
+    await act(release);
+    expect(screen.getByRole("dialog").textContent).toContain("ADD ITEM");
+  });
+
+  it("MC-16: a failed save leaves focus where the user was", async () => {
+    render(<Section />);
+    await rowAction("Edit");
+    fake.state.fault = "error";
+    const date = screen.getByLabelText<HTMLInputElement>(/Due Date/);
+    date.focus();
+    fireEvent.click(button("SAVE CHANGES"));
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(date);
   });
 
   it("adds and deletes an entry when the writes succeed", async () => {

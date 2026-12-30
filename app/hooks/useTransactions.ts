@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { ItemFormData } from "@/app/components/ItemForm";
 import {
@@ -20,6 +20,8 @@ export function useTransactions(section: Section) {
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Rows stay on screen until the database confirms a delete; do not act on them again.
+  const deleting = useRef(new Set<string>());
 
   const supabase = createClient();
 
@@ -47,11 +49,14 @@ export function useTransactions(section: Section) {
   }
 
   function openEdit(id: string) {
+    if (deleting.current.has(id)) return;
     setError(null);
     setFormMode({ type: "edit", id });
   }
 
   async function remove(id: string) {
+    if (deleting.current.has(id)) return;
+    deleting.current.add(id);
     const name = rows.find((r) => r.id === id)?.name;
     setError(null);
     if (await deleteEntry(supabase, id)) {
@@ -59,6 +64,7 @@ export function useTransactions(section: Section) {
     } else {
       setError(`Could not delete "${name}". Check your connection and try again.`);
     }
+    deleting.current.delete(id);
   }
 
   async function save(data: ItemFormData) {
