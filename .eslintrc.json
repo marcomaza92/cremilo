@@ -1,12 +1,12 @@
 {
   "extends": "next/core-web-vitals",
   "ignorePatterns": [
-    ".next/",
-    "coverage/",
-    "reports/",
-    "playwright-report/",
-    "test-results/",
-    "next-env.d.ts"
+    "/.next/",
+    "/coverage/",
+    "/reports/",
+    "/playwright-report/",
+    "/test-results/",
+    "/next-env.d.ts"
   ],
   "rules": {
     "react/forbid-dom-props": ["error", { "forbid": ["style"] }]
