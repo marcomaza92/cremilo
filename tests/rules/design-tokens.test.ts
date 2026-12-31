@@ -28,6 +28,12 @@ describe("colours", () => {
     "box-shadow: 4px 4px 0 black",
     "background: color-mix(in srgb, red 50%, transparent)",
     "--color-local: #123456",
+    "color: Canvas",
+    "color: CANVASTEXT",
+    "background: ButtonFace",
+    "border: 1px solid Highlight",
+    "color: LinkText",
+    "color: device-cmyk(0 0 0 1)",
   ])("refuses `%s`", async (declaration) => {
     expect(await complaints(`.probe { ${declaration}; }`)).toEqual([
       expect.stringContaining("Colour written by hand"),
@@ -42,8 +48,32 @@ describe("colours", () => {
     "background: url('dots.svg#fff')",
     'content: "#fff red"',
     "animation: rowHighlight 1s ease-out",
+    "transition: background 0.1s",
+    "grid-area: menu",
+    "animation-name: highlight",
   ])("allows `%s`", async (declaration) => {
     expect(await complaints(`.probe { ${declaration}; }`)).toEqual([]);
+  });
+
+  it.each([
+    "@value probeRed: #ff0000;",
+    "@value probeRed #ff0000;",
+    "@value brand: rebeccapurple;",
+    "@VALUE face: ButtonFace;",
+    "@value edge: 1px solid rgba(0, 0, 0, 0.5);",
+  ])("refuses one named with `%s`", async (definition) => {
+    expect(await complaints(`${definition}\n.probe { display: block; }`)).toEqual([
+      expect.stringContaining("Colour written by hand"),
+    ]);
+  });
+
+  it.each([
+    "@value brand: var(--color-brand-red);",
+    "@value narrow: (max-width: 599px);",
+    '@value red, white from "./colors.module.css";',
+    "@value colors: './colors.module.css';",
+  ])("allows `%s`", async (definition) => {
+    expect(await complaints(`${definition}\n.probe { display: block; }`)).toEqual([]);
   });
 
   it("is not switched off by a comment", async () => {
@@ -60,18 +90,34 @@ describe("corners", () => {
     "border-top-left-radius: 2px",
     "-webkit-border-radius: 2px",
     "--radius: 4px",
+    "Border-Radius: 12px",
+    "BORDER-TOP-LEFT-RADIUS: 8px",
+    "border-TOP-left-radius: 2px",
+    "-WEBKIT-border-radius: 2px",
+    "clip-path: inset(0 round 8px)",
+    "clip-path: circle(50%)",
+    "clip-path: ellipse(40% 50%)",
+    "-webkit-clip-path: inset(0 ROUND 8px)",
+    "CLIP-PATH: Circle(40%)",
+    "clip-path: path('M0 0 Q 50 50 100 0 Z')",
   ])("refuses `%s`", async (declaration) => {
     expect(await complaints(`.probe { ${declaration}; }`)).toEqual([
       expect.stringContaining("Corners are square"),
     ]);
   });
 
-  it.each(["border-radius: 0", "border-radius: 0px 0 / 0", "border-radius: var(--radius)"])(
-    "allows `%s`",
-    async (declaration) => {
-      expect(await complaints(`.probe { ${declaration}; }`)).toEqual([]);
-    }
-  );
+  it.each([
+    "border-radius: 0",
+    "border-radius: 0px 0 / 0",
+    "border-radius: var(--radius)",
+    "Border-Radius: 0PX",
+    "clip-path: none",
+    "clip-path: polygon(0 0, 100% 0, 50% 100%)",
+    "clip-path: inset(0 round 0)",
+    "clip-path: inset(2px round var(--radius))",
+  ])("allows `%s`", async (declaration) => {
+    expect(await complaints(`.probe { ${declaration}; }`)).toEqual([]);
+  });
 });
 
 describe("tokens", () => {
