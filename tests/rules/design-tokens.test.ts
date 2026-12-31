@@ -51,6 +51,9 @@ describe("colours", () => {
     "transition: background 0.1s",
     "grid-area: menu",
     "animation-name: highlight",
+    "composes: field",
+    "composes: menu highlight",
+    'composes: red snow from "./colors.module.css"',
   ])("allows `%s`", async (declaration) => {
     expect(await complaints(`.probe { ${declaration}; }`)).toEqual([]);
   });
@@ -153,16 +156,16 @@ describe("declarations awaiting the owner", () => {
   });
 
   it("are excused once, not again", async () => {
-    const again = `${real}\n.table__row--vencido { background: #fff0f0; }`;
-    expect(await complaints(again, file)).toEqual([expect.stringContaining("#fff0f0")]);
+    const again = `${real}\n.table__row--pagado { background: #f0fff4; }`;
+    expect(await complaints(again, file)).toEqual([expect.stringContaining("#f0fff4")]);
   });
 
   it("do not excuse the same colour elsewhere", async () => {
-    expect(await complaints(`${real}\n.other { background: #fff0f0; }`, file)).toHaveLength(1);
+    expect(await complaints(`${real}\n.other { background: #f0fff4; }`, file)).toHaveLength(1);
   });
 
   it("are reported once they are gone, so the list only shrinks", async () => {
-    const fixed = real.replace("background: #fff0f0;", "background: var(--color-surface);");
+    const fixed = real.replace("background: #f0fff4;", "background: var(--color-surface);");
     expect(await complaints(fixed, file)).toEqual([expect.stringContaining("take it off awaitingOwner")]);
   });
 });

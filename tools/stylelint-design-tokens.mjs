@@ -54,6 +54,8 @@ const NAMES_THINGS = /^(-\w+-)?(animation|transition|will-change|grid|container|
 
 /** The colours written in a value. Strings and addresses are left out: they paint nothing. */
 function colours(value, prop = "") {
+  // `composes` holds only names of classes, whatever they are called.
+  if (prop.toLowerCase() === "composes") return [];
   const bare = value.replace(/url\([^)]*\)|"[^"]*"|'[^']*'/gi, " ");
   const written =
     bare.match(/#[0-9a-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)\(/gi) ?? [];
