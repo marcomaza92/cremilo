@@ -8,6 +8,9 @@
     "test-results/",
     "next-env.d.ts"
   ],
+  "rules": {
+    "react/forbid-dom-props": ["error", { "forbid": ["style"] }]
+  },
   "overrides": [
     {
       "files": ["**/*.ts", "**/*.tsx"],
@@ -19,8 +22,7 @@
         "@typescript-eslint/no-misused-promises": "error",
         "@typescript-eslint/no-non-null-assertion": "error",
         "@typescript-eslint/no-explicit-any": "error",
-        "@typescript-eslint/switch-exhaustiveness-check": "error",
-        "react/forbid-dom-props": ["error", { "forbid": ["style"] }]
+        "@typescript-eslint/switch-exhaustiveness-check": "error"
       }
     }
   ]
