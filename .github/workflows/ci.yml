@@ -29,7 +29,8 @@ jobs:
   # Browser tests against a throwaway database on the runner, built from
   # supabase/migrations. They need no secrets and never reach production.
   e2e:
-    runs-on: ubuntu-latest
+    # Playwright 1.60 cannot install its browser on 26.04, which ubuntu-latest now is.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
