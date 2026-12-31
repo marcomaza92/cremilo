@@ -21,7 +21,7 @@ function buildPreview(decimal: "comma" | "dot", position: "prefix" | "suffix"): 
 }
 
 export default function FormatSection() {
-  const { config, loading, saving, error, update } = useUserConfig();
+  const { config, loading, saving, error, loadError, update } = useUserConfig();
   const { decimal, position } = parseNumberFormat(config.number_format);
 
   function setDecimal(next: "comma" | "dot") {
@@ -36,6 +36,7 @@ export default function FormatSection() {
 
   return (
     <div className={styles.format} aria-busy={saving}>
+      {loadError && <ErrorBanner message={loadError} />}
       {error && <ErrorBanner message={error} />}
 
       <div className={styles.format__row}>
