@@ -1,8 +1,10 @@
 # Code rules
 
-The rules that a tool enforces, so that breaking one fails `pnpm lint`, which runs ESLint, Stylelint and then `tsc`.
+The rules that a tool enforces, so that breaking one fails `pnpm lint`, which runs ESLint, Stylelint and then `tsc`,
+or, for a rule held by a test, `pnpm test`.
 `tests/rules/register.test.ts` fails when a row names an option or a lint rule that is not on, when
-`pnpm lint` does not run its checker, or when a source file is left out.
+`pnpm lint` or `pnpm test` does not run its checker, or when a source file is left out. A rule held by a test
+has its own `describe("APP-n: ...")` block, named by its ID.
 
 IDs: `TS-` and `WEB-` rules hold for any app on this stack; `APP-` rules hold only for this product.
 
@@ -19,3 +21,5 @@ IDs: `TS-` and `WEB-` rules hold for any app on this stack; `APP-` rules hold on
 | TS-9 | A `case` does not fall through into the next one | types | `noFallthroughCasesInSwitch` in `tsconfig.json` |
 | WEB-1 | No inline `style` on a DOM element; use CSS Modules | lint | `react/forbid-dom-props` in `.eslintrc.json` |
 | WEB-2 | Colours come from the design tokens and corners are square | lint | `cremilo/design-tokens` in `.stylelintrc.json` |
+| APP-1 | `designs/` holds `README.md`, `*.pen`, `design-system/` and `flows/`; those two hold ticket folders of `<screen>.<state>.tsx` mockups (PascalCase allowed in `design-system/`) and `.module.css` | test | `tests/rules/designs-layout.test.ts` |
+| APP-2 | A change merges by rule unless it could weaken a check or guards sign-in or data; `.kit/merge.json` lists what is held | test | `tests/rules/merge-settings.test.ts` |
