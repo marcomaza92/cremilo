@@ -45,6 +45,10 @@ export function useRates() {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Apart from `error`: only a load that succeeds makes this one untrue.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Hidden, not taken out, so that one that could not be deleted is still in its place.
+  const [removing, setRemoving] = useState<string[]>([]);
 
   const supabase = createClient();
 
@@ -57,12 +61,13 @@ export function useRates() {
         .order("name", { ascending: true });
 
       if (error || !data) {
-        setError(LOAD_FAILED);
+        setLoadError(LOAD_FAILED);
       } else {
         setRates(data as Rate[]);
+        setLoadError(null);
       }
     } catch {
-      setError(LOAD_FAILED);
+      setLoadError(LOAD_FAILED);
     }
     setLoading(false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -85,22 +90,25 @@ export function useRates() {
   }
 
   async function remove(id: string) {
-    const index = rates.findIndex((r) => r.id === id);
-    const rate = rates[index];
+    const rate = rates.find((r) => r.id === id);
     if (!rate) return;
     setError(null);
-    setRates((prev) => prev.filter((r) => r.id !== id));
-    if (await deleteRate(supabase, id)) return;
-    setRates((prev) => [...prev.slice(0, index), rate, ...prev.slice(index)]);
-    setError(`No se pudo eliminar "${rate.name}". Revisá tu conexión e intentá de nuevo.`);
+    setRemoving((prev) => [...prev, id]);
+    if (await deleteRate(supabase, id)) {
+      setRates((prev) => prev.filter((r) => r.id !== id));
+    } else {
+      setError(`No se pudo eliminar "${rate.name}". Revisá tu conexión e intentá de nuevo.`);
+    }
+    setRemoving((prev) => prev.filter((other) => other !== id));
   }
 
   return {
-    rates,
+    rates: rates.filter((r) => !removing.includes(r.id)),
     loading,
     adding,
     setAdding,
     error,
+    loadError,
     clearError: () => setError(null),
     add,
     // Does not reject: a delete that fails is reported through `error`.
