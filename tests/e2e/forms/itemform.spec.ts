@@ -1,16 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-
-const TEST_EMAIL = process.env.TEST_USER_EMAIL ?? '';
-const TEST_PASSWORD = process.env.TEST_USER_PASSWORD ?? '';
-const HAS_AUTH = Boolean(TEST_EMAIL && TEST_PASSWORD);
-
-async function loginAndGoToDashboard(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(TEST_EMAIL);
-  await page.getByLabel('Password').fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page).toHaveURL('/dashboard');
-}
+import { signInAsNewUser } from '../users';
 
 function getSection(page: Page, title: 'INGRESOS' | 'GASTOS FIJOS') {
   return page.locator('section').filter({
@@ -33,8 +22,7 @@ async function openAddForm(page: Page, section: ReturnType<typeof getSection>) {
 
 test.describe('ItemForm — currency toggle', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('defaults to ARS mode with no rate field visible', async ({ page }) => {
@@ -98,8 +86,7 @@ test.describe('ItemForm — currency toggle', () => {
 
 test.describe('ItemForm — validation', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('shows name and amount errors when submitting empty form', async ({ page }) => {
@@ -160,8 +147,7 @@ test.describe('ItemForm — validation', () => {
 
 test.describe('ItemForm — ARS happy path', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('saves ARS item and it appears in the Ingresos table', async ({ page }) => {
@@ -191,8 +177,7 @@ test.describe('ItemForm — ARS happy path', () => {
 
 test.describe('ItemForm — USD happy path', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('saves USD item with rate and it appears in the Ingresos table', async ({ page }) => {
@@ -223,8 +208,7 @@ test.describe('ItemForm — USD happy path', () => {
 
 test.describe('ItemForm — is paid toggle', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('toggle defaults to No and switches to Yes when clicked', async ({ page }) => {
@@ -265,8 +249,7 @@ test.describe('ItemForm — is paid toggle', () => {
 
 test.describe('ItemForm — payment method', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('payment method defaults to Efectivo', async ({ page }) => {
@@ -332,8 +315,7 @@ test.describe('ItemForm — payment method', () => {
 
 test.describe('ItemForm — Gastos Fijos section', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('opens ADD ITEM dialog from Gastos Fijos section', async ({ page }) => {
@@ -375,8 +357,7 @@ test.describe('ItemForm — Gastos Fijos section', () => {
 
 test.describe('ItemForm — edit mode', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('edit dialog shows EDIT ITEM heading and is pre-filled', async ({ page }) => {
