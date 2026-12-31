@@ -23,3 +23,4 @@ IDs: `TS-` and `WEB-` rules hold for any app on this stack; `APP-` rules hold on
 | WEB-2 | Colours come from the design tokens and corners are square | lint | `cremilo/design-tokens` in `.stylelintrc.json` |
 | APP-1 | `designs/` holds `README.md`, `*.pen`, `design-system/` and `flows/`; those two hold ticket folders of `<screen>.<state>.tsx` mockups (PascalCase allowed in `design-system/`) and `.module.css` | test | `tests/rules/designs-layout.test.ts` |
 | APP-2 | A change merges by rule unless it could weaken a check or guards sign-in or data; `.kit/merge.json` lists what is held | test | `tests/rules/merge-settings.test.ts` |
+| APP-3 | GitHub asks for the owner's approval on exactly the held files | test | `tests/rules/codeowners.test.ts` |

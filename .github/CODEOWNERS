@@ -1,0 +1,59 @@
+# The files only the owner can approve: the held list of the merge gate and `kept` in .kit/merge.json.
+# Branch protection on staging requires their approval for these. Everything else has no owner, on purpose.
+# tests/rules/codeowners.test.ts (APP-3) holds this file to that list. The last matching line wins.
+
+# Test folders: helpers, setup and fixtures are held, the tests themselves are not.
+tests/ @marcomaza92
+__tests__/ @marcomaza92
+**/tests/**/*.test.*
+**/tests/**/*.spec.*
+**/__tests__/**/*.test.*
+**/__tests__/**/*.spec.*
+
+# Everything below is held, wherever the lines above left it.
+
+# Dot files and folders.
+.* @marcomaza92
+.*/ @marcomaza92
+
+# Rules, agent instructions and the design spec.
+CLAUDE.md @marcomaza92
+AGENTS.md @marcomaza92
+GEMINI.md @marcomaza92
+DESIGN.md @marcomaza92
+SKILL.md @marcomaza92
+MASTER-SETUP.md @marcomaza92
+RULES.md @marcomaza92
+
+# Tool settings, dependencies and request middleware.
+*.config.* @marcomaza92
+middleware.ts @marcomaza92
+package.json @marcomaza92
+package-lock.json @marcomaza92
+npm-shrinkwrap.json @marcomaza92
+pnpm-lock.yaml @marcomaza92
+skills-lock.json @marcomaza92
+*.lock @marcomaza92
+*.lockb @marcomaza92
+mise.toml @marcomaza92
+kit.json @marcomaza92
+tsconfig*.json @marcomaza92
+
+# The database.
+/supabase/ @marcomaza92
+*.sql @marcomaza92
+
+# `kept` in .kit/merge.json.
+/app/(auth-layout)/ @marcomaza92
+/app/**/actions.ts @marcomaza92
+/app/**/route.ts @marcomaza92
+/utils/supabase/ @marcomaza92
+/utils/e2e/ @marcomaza92
+/utils/globals/ @marcomaza92
+/tests/rules/ @marcomaza92
+/tools/ @marcomaza92
+/scripts/ @marcomaza92
+__mocks__/ @marcomaza92
+*.d.ts @marcomaza92
+*.d.mts @marcomaza92
+*.d.cts @marcomaza92
