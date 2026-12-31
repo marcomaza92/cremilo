@@ -110,7 +110,7 @@ function eslint() {
 
 describe("RULES.md", () => {
   it("has exactly the rules it is meant to have", () => {
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(14);
   });
 
   it("numbers each prefix from 1, with no ID used twice", () => {
