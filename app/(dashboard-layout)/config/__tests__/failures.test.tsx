@@ -167,6 +167,36 @@ describe("rates", () => {
     }
   );
 
+  it("MC-16: a failed read stays reported, and the list is not called empty", async () => {
+    fail("read", "error");
+    render(<RatesSection />);
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Sin tasas configuradas.")).toBeNull();
+    fireEvent.click(button("+ AGREGAR TASA"));
+    fireEvent.click(button("CANCELAR"));
+    expect(screen.getByRole("alert").textContent).toContain("No se pudieron cargar las tasas");
+    expect(screen.queryByText("Sin tasas configuradas.")).toBeNull();
+    await addRate();
+    expect(screen.getByRole("cell", { name: "MEP" })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("No se pudieron cargar las tasas");
+  });
+
+  it("puts two rates that could not be deleted back in their order", async () => {
+    render(<RatesSection />);
+    await screen.findByText("Blue");
+    const before = names();
+    state.hold = true;
+    await act(async () => {
+      fireEvent.click(button("Eliminar Blue"));
+    });
+    await act(async () => {
+      fireEvent.click(button("Eliminar Tarjeta"));
+    });
+    await act(async () => state.held[0]?.("error"));
+    await act(async () => state.held[1]?.("error"));
+    expect(names()).toEqual(before);
+  });
+
   it("adds and deletes a rate when the writes succeed", async () => {
     render(<RatesSection />);
     await screen.findByText("Blue");
@@ -247,6 +277,62 @@ describe("settings", () => {
     expect(pressed("MM/DD/YYYY")).toBe("true");
     await act(async () => state.held[1]?.(undefined));
     expect(state.written[1]).toMatchObject({ date_format: "MM/DD/YYYY", number_format: "dot-prefix" });
+    expect(pressed("MM/DD/YYYY")).toBe("true");
+    expect(pressed(".")).toBe("true");
+  });
+
+  it.each([
+    ["format", FormatSection, "MM/DD/YYYY"],
+    ["global currency", GlobalCurrencySection, "USD"],
+  ] as const)(
+    "MC-16: a failed read stays reported after a change (%s)",
+    async (_name, Section, choice) => {
+      fail("read", "error");
+      render(<Section />);
+      await screen.findByRole("alert");
+      await act(async () => {
+        fireEvent.click(button(choice));
+      });
+      const alerts = screen.getAllByRole("alert").map((banner) => banner.textContent);
+      expect(alerts.join()).toContain("No se pudo cargar la configuración");
+    }
+  );
+
+  it("shows an earlier change that is confirmed after a later one has failed", async () => {
+    render(<FormatSection />);
+    await screen.findByRole("button", { name: "MM/DD/YYYY" });
+    state.hold = true;
+    await act(async () => {
+      fireEvent.click(button("MM/DD/YYYY"));
+    });
+    await act(async () => {
+      fireEvent.click(button("."));
+    });
+    await act(async () => state.held[1]?.("error"));
+    expect(pressed("DD/MM/YYYY")).toBe("true");
+    await act(async () => state.held[0]?.(undefined));
+    expect(pressed("MM/DD/YYYY")).toBe("true");
+    expect(pressed(",")).toBe("true");
+    expect(await alert()).toContain("No se pudo guardar la configuración");
+  });
+
+  it("does not let an earlier change that is confirmed late replace a later one", async () => {
+    render(<FormatSection />);
+    await screen.findByRole("button", { name: "MM/DD/YYYY" });
+    state.hold = true;
+    await act(async () => {
+      fireEvent.click(button("MM/DD/YYYY"));
+    });
+    await act(async () => {
+      fireEvent.click(button("."));
+    });
+    await act(async () => state.held[1]?.(undefined));
+    await act(async () => state.held[0]?.(undefined));
+    state.hold = false;
+    fail("write", "error");
+    await act(async () => {
+      fireEvent.click(button("YYYY-MM-DD"));
+    });
     expect(pressed("MM/DD/YYYY")).toBe("true");
     expect(pressed(".")).toBe("true");
   });

@@ -18,6 +18,8 @@ export interface DataTableRow {
 export interface DataTableProps {
   title: string;
   rows: DataTableRow[];
+  /** The rows could not be read, so having none does not mean that there are none. */
+  loadFailed?: boolean;
   onAdd: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
@@ -212,6 +214,7 @@ function TableRow({
 export default function DataTable({
   title,
   rows,
+  loadFailed = false,
   onAdd,
   onEdit,
   onDelete,
@@ -251,7 +254,7 @@ export default function DataTable({
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {rows.length === 0 && !loadFailed ? (
               <tr>
                 <td className={styles.table__empty} colSpan={5}>
                   No items yet.

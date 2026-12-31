@@ -6,7 +6,8 @@ import { useRates } from "@/app/hooks/useRates";
 import styles from "./RatesSection.module.css";
 
 export default function RatesSection() {
-  const { rates, loading, adding, setAdding, error, clearError, add, remove } = useRates();
+  const { rates, loading, adding, setAdding, error, loadError, clearError, add, remove } =
+    useRates();
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
@@ -37,6 +38,7 @@ export default function RatesSection() {
 
   return (
     <div className={styles.rates}>
+      {loadError && <ErrorBanner message={loadError} />}
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
@@ -53,7 +55,7 @@ export default function RatesSection() {
             </tr>
           </thead>
           <tbody>
-            {rates.length === 0 && !adding ? (
+            {rates.length === 0 && !adding && !loadError ? (
               <tr>
                 <td className={styles.rates__empty} colSpan={3}>
                   Sin tasas configuradas.

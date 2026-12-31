@@ -80,9 +80,12 @@ export function useUserConfig() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // What the database holds, to go back to when a write fails.
-  const stored = useRef(DEFAULTS);
+  // Apart from `error`: only a load that succeeds makes this one untrue.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // What the database holds, to go back to when a write fails, and the change that put it there.
+  const stored = useRef({ config: DEFAULTS, change: 0 });
   const changes = useRef(0);
+  const latestFailed = useRef(false);
 
   const supabase = createClient();
 
@@ -90,10 +93,11 @@ export function useUserConfig() {
     setLoading(true);
     const read = await readConfig(supabase);
     if (read) {
-      stored.current = read;
+      stored.current = { config: read, change: changes.current };
       setConfig(read);
+      setLoadError(null);
     } else {
-      setError(LOAD_FAILED);
+      setLoadError(LOAD_FAILED);
     }
     setLoading(false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -106,18 +110,21 @@ export function useUserConfig() {
     async (patch: Partial<UserConfig>) => {
       const change = ++changes.current;
       const next = { ...config, ...patch };
+      latestFailed.current = false;
       setConfig(next);
       setError(null);
       setSaving(true);
       const written = await writeConfig(supabase, next);
-      if (written) stored.current = next;
-      // A later change carries this one with it, and settles what the screen shows.
-      if (change !== changes.current) return;
-      if (!written) {
-        setConfig(stored.current);
-        setError(SAVE_FAILED);
+      // An earlier change that is confirmed late does not replace a later one.
+      if (written && change > stored.current.change) stored.current = { config: next, change };
+      if (change === changes.current) {
+        latestFailed.current = !written;
+        if (!written) setError(SAVE_FAILED);
+        setSaving(false);
       }
-      setSaving(false);
+      // The latest change carries the earlier ones, so it decides what shows. Once it has failed,
+      // the screen shows what is stored, also when an earlier write is confirmed after that.
+      if (latestFailed.current) setConfig(stored.current.config);
     },
     [config] // eslint-disable-line react-hooks/exhaustive-deps
   );
@@ -127,6 +134,7 @@ export function useUserConfig() {
     loading,
     saving,
     error,
+    loadError,
     // Does not reject: a write that fails is reported through `error`.
     update: (patch: Partial<UserConfig>) => void update(patch),
   };
