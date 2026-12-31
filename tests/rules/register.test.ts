@@ -34,7 +34,9 @@ const rows = read("RULES.md")
   .filter((line) => /^\| [A-Z]+-\d+ \|/.test(line))
   .map((line) => {
     const [, id = "", , level = "", where = ""] = line.split("|").map((cell) => cell.trim());
-    const [, name = "", file = ""] = /^`([^`]+)` in `([^`]+)`$/.exec(where) ?? [];
+    // A rule held by a test names the test file alone.
+    const [, name = "", file = ""] =
+      level === "test" ? (/^()`([^`]+)`$/.exec(where) ?? []) : (/^`([^`]+)` in `([^`]+)`$/.exec(where) ?? []);
     return { id, level, name, file };
   });
 
@@ -108,7 +110,7 @@ function eslint() {
 
 describe("RULES.md", () => {
   it("has exactly the rules it is meant to have", () => {
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(13);
   });
 
   it("numbers each prefix from 1, with no ID used twice", () => {
@@ -122,8 +124,13 @@ describe("RULES.md", () => {
     }
   });
 
-  it.each(rows)("$id: $name is on in $file", ({ level, name, file }) => {
-    expect(["types", "lint"]).toContain(level);
+  it.each(rows)("$id: $name is on in $file", ({ id, level, name, file }) => {
+    expect(["types", "lint", "test"]).toContain(level);
+    if (level === "test") {
+      expect(file).toMatch(/^tests\/rules\/[a-z-]+\.test\.ts$/);
+      expect(read(file)).toContain(`describe("${id}: `);
+      return;
+    }
     if (level === "types") {
       const config: TypesConfig = JSON.parse(read(file));
       expect(config.compilerOptions[name]).toBe(true);
@@ -148,6 +155,11 @@ describe("pnpm lint", () => {
         expect(steps).toContain("tsc --noEmit");
       } else if (file === ".stylelintrc.json") {
         expect(steps).toContain('stylelint "**/*.css"');
+      } else if (level === "test") {
+        const { scripts }: { scripts: { test: string } } = JSON.parse(read("package.json"));
+        // Run with no filter, so every test file is run; CI runs it.
+        expect(scripts.test).toBe("vitest run");
+        expect(read(".github/workflows/ci.yml")).toContain("- run: pnpm test\n");
       } else {
         expect(file).toBe(".eslintrc.json");
         expect(steps.filter((step) => step.startsWith("eslint . "))).toHaveLength(1);
