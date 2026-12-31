@@ -1,6 +1,6 @@
 /**
- * Holds two rules of DESIGN.md on every style sheet: colours come from the design tokens, and
- * corners are square. A colour may be written out in one place only, where app/globals.css defines
+ * Holds two rules of DESIGN.md on every style sheet, in declarations and in CSS Modules `@value`:
+ * colours come from the design tokens, and corners are square. A colour may be written out in one place only, where app/globals.css defines
  * a token that DESIGN.md has, with that value.
  *
  * `awaitingOwner` lists, per file, the declarations that have no matching token yet. Each entry
@@ -39,22 +39,58 @@ const NAMED = new Set(
   whitesmoke yellow yellowgreen`.split(/\s+/),
 );
 
+/** The colours of the visitor's system, the outdated names included: browsers still take them. */
+const SYSTEM = new Set(
+  `accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field
+  fieldtext graytext highlight highlighttext linktext mark marktext selecteditem selecteditemtext
+  visitedtext activeborder activecaption appworkspace background buttonhighlight buttonshadow
+  captiontext inactiveborder inactivecaption inactivecaptiontext infobackground infotext menu
+  menutext scrollbar threeddarkshadow threedface threedhighlight threedlightshadow threedshadow
+  window windowframe windowtext`.split(/\s+/),
+);
+
+/** Properties whose words are names of things, where `background` or `menu` is not a colour. */
+const NAMES_THINGS = /^(-\w+-)?(animation|transition|will-change|grid|container|counter|view-transition)/i;
+
 /** The colours written in a value. Strings and addresses are left out: they paint nothing. */
-function colours(value) {
+function colours(value, prop = "") {
   const bare = value.replace(/url\([^)]*\)|"[^"]*"|'[^']*'/gi, " ");
-  const written = bare.match(/#[0-9a-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi) ?? [];
+  const written =
+    bare.match(/#[0-9a-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)\(/gi) ?? [];
   const words = bare.match(/(?<![\w#.-])[a-z]+(?![\w(-])/gi) ?? [];
-  return [...written, ...words.filter((word) => NAMED.has(word.toLowerCase()))];
+  const system = !NAMES_THINGS.test(prop);
+  return [
+    ...written,
+    ...words.filter((word) => {
+      const name = word.toLowerCase();
+      return NAMED.has(name) || (system && SYSTEM.has(name));
+    }),
+  ];
 }
 
-const isCorner = (prop) => /^(-\w+-)?border(-[a-z]+)*-radius$/.test(prop) || prop.startsWith("--radius");
+// CSS takes a property name in any case; the name of a custom property only as written.
+const isCorner = (prop) => /^(-\w+-)?border(-[a-z]+)*-radius$/i.test(prop) || prop.startsWith("--radius");
 
 const isSquare = (value) =>
   value
     .replaceAll("var(--radius)", "0")
     .split(/[\s/]+/)
     .filter(Boolean)
-    .every((part) => part === "0" || part === "0px");
+    .every((part) => part === "0" || part.toLowerCase() === "0px");
+
+/** True when a `clip-path` cuts a curve: a round shape, or `round` with a radius. */
+function clipsRound(prop, value) {
+  if (!/^(-\w+-)?clip-path$/i.test(prop)) return false;
+  if (/(?<![\w-])(circle|ellipse|path|shape)\(/i.test(value)) return true;
+  const radius = /\bround\b([^)]*)/i.exec(value.replaceAll("var(--radius)", "0"))?.[1];
+  return radius !== undefined && !isSquare(radius);
+}
+
+/** What `@value name: value` names, or nothing when it imports names from another file. */
+function namedValue(params) {
+  if (/\sfrom\s+("[^"]*"|'[^']*'|[\w-]+)\s*$/i.test(params)) return "";
+  return /^[\w-]+(?:\s*:|\s)\s*([\s\S]*)$/.exec(params.trim())?.[1] ?? "";
+}
 
 /** True for `--color-x: #value` in app/globals.css where DESIGN.md gives x that value. */
 function definesDesignToken(decl, file) {
@@ -74,10 +110,10 @@ function rule(on, options) {
     const report = (node, message) => stylelint.utils.report({ ruleName, result, node, message });
 
     root.walkDecls((decl) => {
-      if (isCorner(decl.prop) && !isSquare(decl.value)) {
+      if ((isCorner(decl.prop) && !isSquare(decl.value)) || clipsRound(decl.prop, decl.value)) {
         report(decl, messages.corner(`${decl.prop}: ${decl.value}`));
       }
-      const found = colours(decl.value);
+      const found = colours(decl.value, decl.prop);
       if (found.length === 0 || definesDesignToken(decl, file)) return;
       const excused = awaiting.indexOf(`${decl.parent.selector} { ${decl.prop}: ${decl.value} }`);
       if (excused >= 0) {
@@ -85,6 +121,12 @@ function rule(on, options) {
         return;
       }
       report(decl, messages.color(`${decl.prop}: ${decl.value}`));
+    });
+
+    // CSS Modules writes the value in wherever the name is used, so the name is as good as the colour.
+    root.walkAtRules(/^value$/i, (at) => {
+      if (colours(namedValue(at.params)).length === 0) return;
+      report(at, messages.color(`@value ${at.params}`));
     });
 
     for (const entry of awaiting) report(root, messages.stale(entry));
