@@ -51,13 +51,13 @@ describe.each(sections)("%s section", (section, Section) => {
     fake = fakeDb([{ ...rent, section }]);
   });
 
-  it("MC-11: shows the saved payment method when the entry is edited", async () => {
+  it("BUS-11: shows the saved payment method when the entry is edited", async () => {
     render(<Section />);
     await rowAction("Edit");
     expect(method().value).toBe("Crédito");
   });
 
-  it("MC-11: keeps the chosen payment method through save and reopen", async () => {
+  it("BUS-11: keeps the chosen payment method through save and reopen", async () => {
     render(<Section />);
     await rowAction("Edit");
     fireEvent.change(method(), { target: { value: "Transferencia" } });
@@ -68,7 +68,7 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(fake.state.records[0]?.payment_method).toBe("Transferencia");
   });
 
-  it("MC-16: a failed add says so, keeps the form and shows no new row", async () => {
+  it("BUS-16: a failed add says so, keeps the form and shows no new row", async () => {
     render(<Section />);
     await screen.findByText("Rent");
     fake.state.fault = "error";
@@ -79,7 +79,7 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(screen.queryByText("Gym")).toBeNull();
   });
 
-  it("MC-16: a failed edit leaves the old name on screen", async () => {
+  it("BUS-16: a failed edit leaves the old name on screen", async () => {
     render(<Section />);
     await rowAction("Edit");
     fake.state.fault = "throw";
@@ -92,7 +92,7 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("MC-16: a failed delete says so and keeps the row", async () => {
+  it("BUS-16: a failed delete says so and keeps the row", async () => {
     render(<Section />);
     await screen.findByText("Rent");
     fake.state.fault = "error";
@@ -123,7 +123,7 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("MC-16: allows another try after a failed delete", async () => {
+  it("BUS-16: allows another try after a failed delete", async () => {
     render(<Section />);
     await screen.findByText("Rent");
     fake.state.fault = "error";
@@ -135,7 +135,7 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("MC-16: an old error is gone when a form opens", async () => {
+  it("BUS-16: an old error is gone when a form opens", async () => {
     render(<Section />);
     await screen.findByText("Rent");
     fake.state.fault = "error";
@@ -156,7 +156,7 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(screen.getByRole("dialog").textContent).toContain("ADD ITEM");
   });
 
-  it("MC-16: a failed save leaves focus where the user was", async () => {
+  it("BUS-16: a failed save leaves focus where the user was", async () => {
     render(<Section />);
     await rowAction("Edit");
     fake.state.fault = "error";
@@ -167,7 +167,7 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(document.activeElement).toBe(date);
   });
 
-  it.each(["error", "throw"] as const)("MC-16: a failed read says so (%s)", async (fault) => {
+  it.each(["error", "throw"] as const)("BUS-16: a failed read says so (%s)", async (fault) => {
     fake.state.readFault = fault;
     render(<Section />);
     expect((await screen.findByRole("alert")).textContent).toContain(
@@ -175,7 +175,7 @@ describe.each(sections)("%s section", (section, Section) => {
     );
   });
 
-  it("MC-16: a failed read stays reported, and the list is not called empty", async () => {
+  it("BUS-16: a failed read stays reported, and the list is not called empty", async () => {
     fake.state.readFault = "error";
     render(<Section />);
     await screen.findByRole("alert");

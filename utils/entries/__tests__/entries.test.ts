@@ -21,7 +21,7 @@ const record = {
 };
 
 describe("rows", () => {
-  it("MC-11: reads the columns it shows, the payment method included", () => {
+  it("BUS-11: reads the columns it shows, the payment method included", () => {
     expect(ENTRY_COLUMNS).toContain("payment_method");
     expect(toRow(rent)).toEqual({
       id: "rent",
@@ -34,7 +34,7 @@ describe("rows", () => {
     });
   });
 
-  it("MC-11: an entry saved before payment methods has none", () => {
+  it("BUS-11: an entry saved before payment methods has none", () => {
     expect(toRow({ ...rent, payment_method: null }).paymentMethod).toBeUndefined();
   });
 
@@ -48,7 +48,7 @@ describe("rows", () => {
 });
 
 describe("createEntry", () => {
-  it("MC-11: stores the payment method with the entry", async () => {
+  it("BUS-11: stores the payment method with the entry", async () => {
     const { db, state } = fakeDb();
     const row = await createEntry(db, "gastos", form);
     expect(state.records).toEqual([{ id: "new-1", user_id: "user-1", section: "gastos", ...record }]);
@@ -61,13 +61,13 @@ describe("createEntry", () => {
     expect(state.records[0]?.due_date).toBeNull();
   });
 
-  it.each(["error", "throw"] as const)("MC-16: reports a write that fails (%s)", async (fault) => {
+  it.each(["error", "throw"] as const)("BUS-16: reports a write that fails (%s)", async (fault) => {
     const { db, state } = fakeDb();
     state.fault = fault;
     expect(await createEntry(db, "gastos", form)).toBeNull();
   });
 
-  it("MC-16: writes nothing and reports it when signed out", async () => {
+  it("BUS-16: writes nothing and reports it when signed out", async () => {
     const { db, state } = fakeDb();
     state.signedIn = false;
     expect(await createEntry(db, "gastos", form)).toBeNull();
@@ -76,20 +76,20 @@ describe("createEntry", () => {
 });
 
 describe("updateEntry", () => {
-  it("MC-11: stores the new payment method", async () => {
+  it("BUS-11: stores the new payment method", async () => {
     const { db, state } = fakeDb([rent]);
     const row = await updateEntry(db, "rent", form);
     expect(state.records[0]).toEqual({ ...rent, ...record });
     expect(row?.paymentMethod).toBe("Débito");
   });
 
-  it.each(["error", "throw"] as const)("MC-16: reports a write that fails (%s)", async (fault) => {
+  it.each(["error", "throw"] as const)("BUS-16: reports a write that fails (%s)", async (fault) => {
     const { db, state } = fakeDb([rent]);
     state.fault = fault;
     expect(await updateEntry(db, "rent", form)).toBeNull();
   });
 
-  it("MC-16: reports an update that matched no entry", async () => {
+  it("BUS-16: reports an update that matched no entry", async () => {
     const { db } = fakeDb([rent]);
     expect(await updateEntry(db, "gone", form)).toBeNull();
   });
@@ -102,13 +102,13 @@ describe("deleteEntry", () => {
     expect(state.records).toEqual([]);
   });
 
-  it.each(["error", "throw"] as const)("MC-16: reports a delete that fails (%s)", async (fault) => {
+  it.each(["error", "throw"] as const)("BUS-16: reports a delete that fails (%s)", async (fault) => {
     const { db, state } = fakeDb([rent]);
     state.fault = fault;
     expect(await deleteEntry(db, "rent")).toBe(false);
   });
 
-  it("MC-16: reports a delete that removed nothing", async () => {
+  it("BUS-16: reports a delete that removed nothing", async () => {
     const { db } = fakeDb([rent]);
     expect(await deleteEntry(db, "gone")).toBe(false);
   });
