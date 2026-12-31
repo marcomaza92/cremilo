@@ -1,6 +1,6 @@
 # Code rules
 
-The rules that a tool enforces, so that breaking one fails `pnpm lint`, which runs ESLint and then `tsc`.
+The rules that a tool enforces, so that breaking one fails `pnpm lint`, which runs ESLint, Stylelint and then `tsc`.
 `tests/rules/register.test.ts` fails when a row names an option or a lint rule that is not on, when
 `pnpm lint` does not run its checker, or when a source file is left out.
 
@@ -18,3 +18,4 @@ IDs: `TS-` and `WEB-` rules hold for any app on this stack; `APP-` rules hold on
 | TS-8 | Every path of a function that returns a value returns one | types | `noImplicitReturns` in `tsconfig.json` |
 | TS-9 | A `case` does not fall through into the next one | types | `noFallthroughCasesInSwitch` in `tsconfig.json` |
 | WEB-1 | No inline `style` on a DOM element; use CSS Modules | lint | `react/forbid-dom-props` in `.eslintrc.json` |
+| WEB-2 | Colours come from the design tokens and corners are square | lint | `cremilo/design-tokens` in `.stylelintrc.json` |
