@@ -58,7 +58,7 @@ describe("createEntry", () => {
   it("stores a missing due date as null", async () => {
     const { db, state } = fakeDb();
     await createEntry(db, "gastos", { ...form, dueDate: "" });
-    expect(state.records[0].due_date).toBeNull();
+    expect(state.records[0]?.due_date).toBeNull();
   });
 
   it.each(["error", "throw"] as const)("MC-16: reports a write that fails (%s)", async (fault) => {

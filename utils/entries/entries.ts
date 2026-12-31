@@ -4,7 +4,7 @@ import type { ItemFormData, PaymentMethod } from "@/app/components/ItemForm";
 
 export type Section = "ingresos" | "gastos" | "tarjetas";
 
-export type EntryRow = DataTableRow & { paymentMethod?: PaymentMethod };
+export type EntryRow = DataTableRow & { paymentMethod?: PaymentMethod | undefined };
 
 export const ENTRY_COLUMNS = "id, name, amount, currency, is_paid, due_date, payment_method";
 
