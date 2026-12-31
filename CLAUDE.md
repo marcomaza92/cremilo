@@ -53,11 +53,6 @@ Cremilo is a multi-app finance *suite* (Monthly Calculator + Credit Cards + Inve
 - **Conventional commits required.** Format: `type(scope?): subject`, where type is one of `feat | fix | chore | docs | refactor | test | ci | perf | style | build | revert`. Subject in imperative mood, no trailing period.
 - **PR merge strategy: rebase + delete branch.** Use `gh pr merge <n> --rebase --delete-branch` (or the GitHub UI "Rebase and merge" button). Never squash. Never create merge commits.
 - **Rebase the feature branch onto latest `main` before merging.** The PR's own history should be linear — no internal merge commits. Each commit on a feature branch should be reviewable + revertable on its own, since it lands individually on `main`.
-- **Shipping signals: `ready-to-merge` label OR `/merge` / `/ship` comment.** When the PR's test plan has been verified, either:
-  - Add the `ready-to-merge` label, or
-  - Post a PR comment whose *entire body* is exactly `/merge` or `/ship`.
-  Both trigger GitHub Actions that call `gh pr merge --auto --rebase` — the PR lands as soon as CI is green. The head branch is deleted unless it is `main` or `staging`. Workflows live at [.github/workflows/auto-merge.yml](.github/workflows/auto-merge.yml) (label trigger) and [.github/workflows/auto-merge-comment.yml](.github/workflows/auto-merge-comment.yml) (slash-command trigger). The comment workflow verifies the commenter has `admin` or `write` permission before queueing the merge. Both signals are *explicit "human verified, ship it"* — distinct from test-plan checkboxes (your *progress tracker*, not a shipping trigger).
-- **Workflow-changing PRs always merge manually.** GitHub Actions runs each workflow from `main`, not from the PR branch. A PR that *fixes* the auto-merge workflow will still trigger the *broken* version on `main` when you comment `/ship`. So PRs that touch `.github/workflows/auto-merge*.yml` need `gh pr merge <n> --rebase --delete-branch` directly. The next PR after merging can use the label / slash command flow normally.
 
 ## Where feedback on a PR lives
 
