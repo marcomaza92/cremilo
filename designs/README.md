@@ -1,22 +1,40 @@
 # Designs
 
-The design agent works in a single Pencil (pen.dev) file, `cremilo.pen`, in this folder.
-It started as a copy of Dedun's file: Dedun's screens were removed and its variables replaced with Cremilo's tokens.
+New screens are drawn in code, organised like the Pen.dev file. `cremilo.pen` stays as the reference.
 
-## Rules
+**Drawing has not started.** Penpot is still being evaluated, so there are no mockups here yet.
 
-- **One file.** Every screen and component lives in `cremilo.pen`. Never create per-ticket files.
-- **Open it first.** If the active document is not `cremilo.pen`, stop.
-- **Two wrappers.** `Flows` holds one group per screen ticket, `Design System` one group per component ticket.
-- **Group names** are the ticket ID, such as `[CRE-71]`. Keep 24px inside a group and 96px between groups.
-- **Frame names** are `[CRE-71] {Screen} — {what is happening} — {width}px`. Say what is loading, failing or empty,
-  not just "Error" or "Empty".
-- **Widths.** Every state is drawn at 320, 820 and 1440px. Data-driven views also get an empty state.
-- **Tokens only.** Use the file's variables, never hex values. Their names match `app/globals.css`.
+## Layout
+
+`tests/rules/designs-layout.test.ts` holds this (APP-1 in `RULES.md`), so `pnpm test` fails on anything else.
+
+```
+designs/
+  README.md
+  cremilo.pen
+  design-system/<TICKET>/   components
+  flows/<TICKET>/           screens
+```
+
+- A ticket folder is named by its ticket ID, such as `CRE-71`, and has no folders inside it.
+- A mockup is `<screen>.<state>.tsx` in kebab case, such as `rate-form.saving.tsx`. In `design-system/`,
+  a component may also be `PascalCase.tsx`.
+- Styles are CSS Modules (`.module.css`). Nothing else goes in a ticket folder.
+
+## Rules for a mockup
+
+- **States.** Say what is loading, failing or empty, not just "error" or "empty". Data-driven views also get an
+  empty state.
+- **Widths.** Every state works at 320, 820 and 1440px.
+- **Tokens only.** Use the variables in `app/globals.css`, never hex values. No inline styles.
 - **Copy** matches the screen it extends (Config is in Spanish, voseo).
 - **Rubric.** `DESIGN.md` at the repo root decides what passes. Never edit it by hand.
-- **Check before sharing.** No clipped content and no overlapping groups.
-- **Commit** `cremilo.pen` only after the design is approved. Save in Pencil first: autosave can lag.
+
+## The Pen.dev file (reference)
+
+`cremilo.pen` started as a copy of Dedun's file: Dedun's screens were removed and its variables replaced with
+Cremilo's tokens. It has two wrappers, `Flows` with one group per screen ticket and `Design System` with one group
+per component ticket, named by ticket ID. The folders above mirror them.
 
 `DESIGN.md`, `CLAUDE.md` and `.claude/skills/design-agent.md` still describe Stitch. Where they name the design tool,
 this file replaces them until Stitch is removed.
