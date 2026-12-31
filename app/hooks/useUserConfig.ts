@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
 
 export interface UserConfig {
@@ -26,69 +27,107 @@ function normaliseFmt(raw: string): string {
   return raw;
 }
 
+const LOAD_FAILED = "No se pudo cargar la configuración. Revisá tu conexión e intentá de nuevo.";
+const SAVE_FAILED = "No se pudo guardar la configuración. Revisá tu conexión e intentá de nuevo.";
+
+/** The stored settings, the defaults when there are none yet, or null when they could not be read. */
+async function readConfig(db: SupabaseClient): Promise<UserConfig | null> {
+  try {
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) return null;
+    // maybeSingle() keeps "no settings yet" apart from a read that failed.
+    const { data, error } = await db
+      .from("user_config")
+      .select("date_format, number_format, global_currency, global_rate_id")
+      .eq("user_id", user.id)
+      .maybeSingle<UserConfig>();
+    if (error) return null;
+    if (!data) return DEFAULTS;
+    return { ...DEFAULTS, ...data, number_format: normaliseFmt(data.number_format) };
+  } catch {
+    return null;
+  }
+}
+
+/** True only when the database confirms the write. */
+async function writeConfig(db: SupabaseClient, config: UserConfig): Promise<boolean> {
+  try {
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) return false;
+    const { error } = await db.from("user_config").upsert(
+      {
+        user_id: user.id,
+        date_format: config.date_format,
+        number_format: config.number_format,
+        global_currency: config.global_currency,
+        global_rate_id: config.global_rate_id,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" }
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export function useUserConfig() {
   const [config, setConfig] = useState<UserConfig>(DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // What the database holds, to go back to when a write fails.
+  const stored = useRef(DEFAULTS);
+  const changes = useRef(0);
 
   const supabase = createClient();
 
   const load = useCallback(async () => {
     setLoading(true);
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    const { data } = await supabase
-      .from("user_config")
-      .select("date_format, number_format, global_currency, global_rate_id")
-      .eq("user_id", user.id)
-      .single();
-
-    if (data) {
-      setConfig({
-        ...DEFAULTS,
-        ...data,
-        number_format: normaliseFmt(data.number_format),
-      });
+    const read = await readConfig(supabase);
+    if (read) {
+      stored.current = read;
+      setConfig(read);
+    } else {
+      setError(LOAD_FAILED);
     }
     setLoading(false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const update = useCallback(
     async (patch: Partial<UserConfig>) => {
-      setSaving(true);
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        setSaving(false);
-        return;
-      }
+      const change = ++changes.current;
       const next = { ...config, ...patch };
       setConfig(next);
-      await supabase.from("user_config").upsert(
-        {
-          user_id: user.id,
-          date_format: next.date_format,
-          number_format: next.number_format,
-          global_currency: next.global_currency,
-          global_rate_id: next.global_rate_id,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" }
-      );
+      setError(null);
+      setSaving(true);
+      const written = await writeConfig(supabase, next);
+      if (written) stored.current = next;
+      // A later change carries this one with it, and settles what the screen shows.
+      if (change !== changes.current) return;
+      if (!written) {
+        setConfig(stored.current);
+        setError(SAVE_FAILED);
+      }
       setSaving(false);
     },
     [config] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  return { config, loading, saving, update };
+  return {
+    config,
+    loading,
+    saving,
+    error,
+    // Does not reject: a write that fails is reported through `error`.
+    update: (patch: Partial<UserConfig>) => void update(patch),
+  };
 }
