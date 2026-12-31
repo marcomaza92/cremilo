@@ -34,12 +34,14 @@ const rows = read("RULES.md")
     return { id, level, name, file };
   });
 
-// Folders that hold no source of ours: installed, generated, or vendored into a dot folder.
-const NOT_SOURCE = ["node_modules", "coverage", "reports", "playwright-report", "test-results"];
+// Tools write these at the root. A folder of the same name further down is source like any other.
+const GENERATED = ["coverage", "reports", "playwright-report", "test-results"];
 
 function sourceFiles(folder = ""): string[] {
   return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
-    if (entry.name.startsWith(".") || NOT_SOURCE.includes(entry.name)) return [];
+    // Installed, or vendored into a dot folder.
+    if (entry.name.startsWith(".") || entry.name === "node_modules") return [];
+    if (folder === "" && GENERATED.includes(entry.name)) return [];
     const path = join(folder, entry.name);
     if (entry.isDirectory()) return sourceFiles(path);
     return /\.(ts|tsx|js|jsx)$/.test(path) && path !== "next-env.d.ts" ? [path] : [];
@@ -75,6 +77,11 @@ const OPTIONS: Record<string, unknown[]> = {
 function typeChecked(file: string) {
   const { config } = ts.parseConfigFileTextToJson(file, read(file));
   return ts.parseJsonConfigFileContent(config, ts.sys, root).fileNames;
+}
+
+function eslint() {
+  const { ESLint }: EslintModule = createRequire(import.meta.url)("eslint");
+  return new ESLint({ cwd: root });
 }
 
 describe("RULES.md", () => {
@@ -129,17 +136,20 @@ describe("pnpm lint", () => {
     expect(typed.filter((path) => !checked.includes(join(root, path)))).toEqual([]);
   });
 
+  it.each(GENERATED)("lints a folder named %s that is below the root", async (name) => {
+    expect(await eslint().isPathIgnored(`app/${name}/probe.ts`)).toBe(false);
+  });
+
   // What ESLint itself makes of the config, which the file alone does not say.
   it("applies every lint rule to every source file it covers", async () => {
-    const { ESLint }: EslintModule = createRequire(import.meta.url)("eslint");
-    const eslint = new ESLint({ cwd: root });
+    const linter = eslint();
     const wrong: string[] = [];
     for (const path of sources) {
-      if (await eslint.isPathIgnored(path)) {
+      if (await linter.isPathIgnored(path)) {
         wrong.push(`${path}: ignored`);
         continue;
       }
-      const { rules } = await eslint.calculateConfigForFile(path);
+      const { rules } = await linter.calculateConfigForFile(path);
       for (const { level, name } of rows) {
         // The typescript-eslint rules need types, so they are for TypeScript files only.
         if (level !== "lint" || (name.startsWith("@typescript-eslint/") && !typed.includes(path))) continue;
