@@ -1,7 +1,8 @@
 # Code rules
 
-The rules that a tool enforces, so that breaking one fails `pnpm lint` or `pnpm exec tsc --noEmit`.
-`tests/rules/register.test.ts` fails when a row names an option or a lint rule that is not on.
+The rules that a tool enforces, so that breaking one fails `pnpm lint`, which runs ESLint and then `tsc`.
+`tests/rules/register.test.ts` fails when a row names an option or a lint rule that is not on, when
+`pnpm lint` does not run its checker, or when a source file is left out.
 
 IDs: `TS-` and `WEB-` rules hold for any app on this stack; `APP-` rules hold only for this product.
 
