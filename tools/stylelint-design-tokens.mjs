@@ -1,0 +1,97 @@
+/**
+ * Holds two rules of DESIGN.md on every style sheet: colours come from the design tokens, and
+ * corners are square. A colour may be written out in one place only, where app/globals.css defines
+ * a token that DESIGN.md has, with that value.
+ *
+ * `awaitingOwner` lists, per file, the declarations that have no matching token yet. Each entry
+ * excuses exactly one declaration, and one that no longer matches anything is reported.
+ */
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import stylelint from "stylelint";
+
+const ruleName = "cremilo/design-tokens";
+const messages = stylelint.utils.ruleMessages(ruleName, {
+  color: (found) => `Colour written by hand: ${found}. Use a token from app/globals.css`,
+  corner: (found) => `Corners are square (DESIGN.md): ${found}. Use 0`,
+  stale: (entry) => `No longer found, so take it off awaitingOwner: ${entry}`,
+});
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+const NAMED = new Set(
+  `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet
+  brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue
+  darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange
+  darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise
+  darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia
+  gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo
+  ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan
+  lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen
+  lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta
+  maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue
+  mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin
+  navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen
+  paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red
+  rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue
+  slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white
+  whitesmoke yellow yellowgreen`.split(/\s+/),
+);
+
+/** The colours written in a value. Strings and addresses are left out: they paint nothing. */
+function colours(value) {
+  const bare = value.replace(/url\([^)]*\)|"[^"]*"|'[^']*'/gi, " ");
+  const written = bare.match(/#[0-9a-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi) ?? [];
+  const words = bare.match(/(?<![\w#.-])[a-z]+(?![\w(-])/gi) ?? [];
+  return [...written, ...words.filter((word) => NAMED.has(word.toLowerCase()))];
+}
+
+const isCorner = (prop) => /^(-\w+-)?border(-[a-z]+)*-radius$/.test(prop) || prop.startsWith("--radius");
+
+const isSquare = (value) =>
+  value
+    .replaceAll("var(--radius)", "0")
+    .split(/[\s/]+/)
+    .filter(Boolean)
+    .every((part) => part === "0" || part === "0px");
+
+/** True for `--color-x: #value` in app/globals.css where DESIGN.md gives x that value. */
+function definesDesignToken(decl, file) {
+  if (file !== "app/globals.css" || decl.parent.selector !== ":root") return false;
+  const name = /^--color-([a-z-]+)$/.exec(decl.prop)?.[1];
+  if (!name) return false;
+  const design = readFileSync(new URL("../DESIGN.md", import.meta.url), "utf8");
+  const given = new RegExp(`^ {2}${name}: '(#[0-9a-fA-F]+)'$`, "m").exec(design)?.[1];
+  return given?.toLowerCase() === decl.value.toLowerCase();
+}
+
+function rule(on, options) {
+  return (root, result) => {
+    if (!on) return;
+    const file = relative(ROOT, root.source.input.file ?? "");
+    const awaiting = [...(options?.awaitingOwner?.[file] ?? [])];
+    const report = (node, message) => stylelint.utils.report({ ruleName, result, node, message });
+
+    root.walkDecls((decl) => {
+      if (isCorner(decl.prop) && !isSquare(decl.value)) {
+        report(decl, messages.corner(`${decl.prop}: ${decl.value}`));
+      }
+      const found = colours(decl.value);
+      if (found.length === 0 || definesDesignToken(decl, file)) return;
+      const excused = awaiting.indexOf(`${decl.parent.selector} { ${decl.prop}: ${decl.value} }`);
+      if (excused >= 0) {
+        awaiting.splice(excused, 1);
+        return;
+      }
+      report(decl, messages.color(`${decl.prop}: ${decl.value}`));
+    });
+
+    for (const entry of awaiting) report(root, messages.stale(entry));
+  };
+}
+
+rule.ruleName = ruleName;
+rule.messages = messages;
+
+export default stylelint.createPlugin(ruleName, rule);
