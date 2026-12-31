@@ -36,7 +36,7 @@ async function blockWrites(page: Page) {
   );
 }
 
-test("MC-11: the chosen payment method is still there after a reload", async ({ page }) => {
+test("BUS-11: the chosen payment method is still there after a reload", async ({ page }) => {
   await addEntry(page, "Sueldo");
   await page.reload();
   await choose(page, "Sueldo", "Edit");
@@ -63,7 +63,7 @@ test("an edit and a delete survive a reload", async ({ page }) => {
   await expect(row(page, "Sueldo")).toHaveCount(0);
 });
 
-test("MC-16: a failed add says so and keeps what was typed", async ({ page }) => {
+test("BUS-16: a failed add says so and keeps what was typed", async ({ page }) => {
   await blockWrites(page);
   await fillNewEntry(page, "Sueldo");
   const dialog = page.getByRole("dialog");
@@ -72,7 +72,7 @@ test("MC-16: a failed add says so and keeps what was typed", async ({ page }) =>
   await expect(row(page, "Sueldo")).toHaveCount(0);
 });
 
-test("MC-16: a failed edit says so and keeps the old amount", async ({ page }) => {
+test("BUS-16: a failed edit says so and keeps the old amount", async ({ page }) => {
   await addEntry(page, "Sueldo");
   await blockWrites(page);
   await choose(page, "Sueldo", "Edit");
@@ -84,7 +84,7 @@ test("MC-16: a failed edit says so and keeps the old amount", async ({ page }) =
   await expect(row(page, "Sueldo")).toContainText("100");
 });
 
-test("MC-16: a failed delete says so and keeps the entry", async ({ page }) => {
+test("BUS-16: a failed delete says so and keeps the entry", async ({ page }) => {
   await addEntry(page, "Sueldo");
   await blockWrites(page);
   await choose(page, "Sueldo", "Delete");

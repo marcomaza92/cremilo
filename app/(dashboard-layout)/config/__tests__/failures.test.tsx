@@ -115,14 +115,14 @@ async function addRate() {
 }
 
 describe("rates", () => {
-  it.each(["error", "throw"] as const)("MC-16: a failed read says so (%s)", async (fault) => {
+  it.each(["error", "throw"] as const)("BUS-16: a failed read says so (%s)", async (fault) => {
     fail("read", fault);
     render(<RatesSection />);
     expect(await alert()).toContain("No se pudieron cargar las tasas");
   });
 
   it.each(["error", "throw", "signed out"] as const)(
-    "MC-16: a failed add says so and keeps what was typed (%s)",
+    "BUS-16: a failed add says so and keeps what was typed (%s)",
     async (fault) => {
       render(<RatesSection />);
       await screen.findByText("Blue");
@@ -135,7 +135,7 @@ describe("rates", () => {
     }
   );
 
-  it("MC-16: an old error is gone when the form closes or opens", async () => {
+  it("BUS-16: an old error is gone when the form closes or opens", async () => {
     render(<RatesSection />);
     await screen.findByText("Blue");
     fail("write", "error");
@@ -152,7 +152,7 @@ describe("rates", () => {
   });
 
   it.each(["error", "throw", "nothing removed"] as const)(
-    "MC-16: a failed delete says so and puts the rate back where it was (%s)",
+    "BUS-16: a failed delete says so and puts the rate back where it was (%s)",
     async (fault) => {
       render(<RatesSection />);
       await screen.findByText("Blue");
@@ -167,7 +167,7 @@ describe("rates", () => {
     }
   );
 
-  it("MC-16: a failed read stays reported, and the list is not called empty", async () => {
+  it("BUS-16: a failed read stays reported, and the list is not called empty", async () => {
     fail("read", "error");
     render(<RatesSection />);
     await screen.findByRole("alert");
@@ -219,7 +219,7 @@ describe("settings", () => {
 
   describe.each(sections)("%s", (_name, Section) => {
     it.each(["error", "throw", "signed out"] as const)(
-      "MC-16: a failed read says so (%s)",
+      "BUS-16: a failed read says so (%s)",
       async (fault) => {
         fail("read", fault);
         render(<Section />);
@@ -229,7 +229,7 @@ describe("settings", () => {
   });
 
   it.each(["error", "throw", "signed out"] as const)(
-    "MC-16: a failed save says so and shows the stored setting again (%s)",
+    "BUS-16: a failed save says so and shows the stored setting again (%s)",
     async (fault) => {
       render(<FormatSection />);
       await screen.findByRole("button", { name: "MM/DD/YYYY" });
@@ -285,7 +285,7 @@ describe("settings", () => {
     ["format", FormatSection, "MM/DD/YYYY"],
     ["global currency", GlobalCurrencySection, "USD"],
   ] as const)(
-    "MC-16: a failed read stays reported after a change (%s)",
+    "BUS-16: a failed read stays reported after a change (%s)",
     async (_name, Section, choice) => {
       fail("read", "error");
       render(<Section />);
@@ -337,7 +337,7 @@ describe("settings", () => {
     expect(pressed(".")).toBe("true");
   });
 
-  it("MC-16: a failed currency change says so and keeps the stored currency", async () => {
+  it("BUS-16: a failed currency change says so and keeps the stored currency", async () => {
     render(<GlobalCurrencySection />);
     await screen.findByRole("button", { name: "USD" });
     fail("write", "error");
@@ -349,7 +349,7 @@ describe("settings", () => {
   });
 
   it.each(["error", "throw"] as const)(
-    "MC-16: a failed read of the rates says so, not that there are none (%s)",
+    "BUS-16: a failed read of the rates says so, not that there are none (%s)",
     async (fault) => {
       state.currency = "USD";
       // The settings are read first; only the rates fail.
