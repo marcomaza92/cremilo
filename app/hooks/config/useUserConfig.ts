@@ -33,10 +33,11 @@ export function useUpdateUserConfig() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("user_config")
         .upsert(
-          { user_id: user!.id, ...patch, updated_at: new Date().toISOString() },
+          { user_id: user.id, ...patch, updated_at: new Date().toISOString() },
           { onConflict: "user_id" }
         )
         .select("user_id, date_format, number_format, global_currency, global_rate_id, updated_at")
@@ -45,7 +46,7 @@ export function useUpdateUserConfig() {
       return data as UserConfig;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: USER_CONFIG_KEY });
+      void queryClient.invalidateQueries({ queryKey: USER_CONFIG_KEY });
     },
   });
 }

@@ -34,24 +34,16 @@ const Dashboard = async () => {
     .select()
     .eq("id", data.user.id);
 
-  const currentUser = { ...initialUser };
+  const currentUser: UserInfo = { ...initialUser };
 
-  if (userInfo && userInfo[0]) {
-    Object.keys(initialUser).forEach((key) => {
-      const typedKey = key as keyof UserInfo;
-      if (
-        userInfo[0][typedKey] !== undefined ||
-        userInfo[0][typedKey] !== null
-      ) {
-        (currentUser as any)[typedKey] = userInfo[0][typedKey];
-      } else {
-        (currentUser as any)[typedKey] = (initialUser as any)[typedKey];
-        console.log(
-          `Key ${typedKey} is missing in userInfo, setting default value.`,
-          (initialUser as any)[typedKey],
-        );
-      }
-    });
+  const stored = userInfo?.[0];
+  if (stored) {
+    Object.assign(
+      currentUser,
+      Object.fromEntries(
+        Object.keys(initialUser).map((key) => [key, stored[key as keyof UserInfo]]),
+      ),
+    );
   }
 
   console.log(currentUser);

@@ -83,7 +83,7 @@ function KebabMenu({
         e.key === "ArrowDown"
           ? (idx + 1) % items.length
           : (idx - 1 + items.length) % items.length;
-      items[next].focus();
+      items[next]?.focus();
     }
   }
 
@@ -161,10 +161,10 @@ function TableRow({
     <>
       <tr className={rowClass}>
         <td className={styles.table__td}>
-          <span
-            className={styles.table__name}
-            style={depth > 0 ? { paddingLeft: `${depth * 20}px` } : undefined}
-          >
+          <span className={styles.table__name}>
+            {Array.from({ length: depth }, (_, level) => (
+              <span key={level} className={styles.table__indent} aria-hidden="true" />
+            ))}
             {hasChildren && (
               <button
                 type="button"
@@ -194,8 +194,8 @@ function TableRow({
         </td>
       </tr>
 
-      {hasChildren && expanded &&
-        row.children!.map((child) => (
+      {expanded &&
+        row.children?.map((child) => (
           <TableRow
             key={child.id}
             row={child}
