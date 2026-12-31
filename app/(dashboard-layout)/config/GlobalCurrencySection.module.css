@@ -49,9 +49,9 @@
 }
 
 .currency__toggle--active {
-  background-color: var(--color-primary, #d62828);
+  background-color: var(--color-primary);
   color: var(--color-surface);
-  border-color: var(--color-primary, #d62828);
+  border-color: var(--color-primary);
   z-index: 1;
 }
 
