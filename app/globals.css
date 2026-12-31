@@ -140,7 +140,7 @@ button {
 
 @keyframes rowHighlight {
   0% {
-    background-color: var(--color-primary-container, #fffde7);
+    background-color: var(--color-primary-container);
   }
   100% {
     background-color: transparent;
