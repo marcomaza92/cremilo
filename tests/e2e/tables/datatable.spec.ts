@@ -1,19 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-
-const TEST_EMAIL = process.env.TEST_USER_EMAIL ?? '';
-const TEST_PASSWORD = process.env.TEST_USER_PASSWORD ?? '';
-const HAS_AUTH = Boolean(TEST_EMAIL && TEST_PASSWORD);
-
-/**
- * Log in and land on /dashboard. Reused by every test that needs auth.
- */
-async function loginAndGoToDashboard(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(TEST_EMAIL);
-  await page.getByLabel('Password').fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page).toHaveURL('/dashboard');
-}
+import { signInAsNewUser } from '../users';
 
 /**
  * Scope all DataTable interactions to a named section to avoid
@@ -31,8 +17,7 @@ function getSection(page: Page, title: 'INGRESOS' | 'GASTOS FIJOS') {
 
 test.describe('DataTable — render', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('renders Ingresos table with expected column headers', async ({ page }) => {
@@ -51,14 +36,8 @@ test.describe('DataTable — render', () => {
   });
 
   test('shows "No items yet." empty state when there are no rows', async ({ page }) => {
-    // The table may have existing rows; skip if not empty.
     const section = getSection(page, 'INGRESOS');
     const emptyCell = section.getByText('No items yet.');
-    const rowCount = await section.getByRole('row').count();
-    // rowCount includes the header row; >1 means data rows exist
-    if (rowCount > 1) {
-      test.skip(true, 'Table has existing rows — empty-state test skipped');
-    }
     await expect(emptyCell).toBeVisible();
   });
 });
@@ -69,8 +48,7 @@ test.describe('DataTable — render', () => {
 
 test.describe('DataTable — collapse / expand', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('collapses Ingresos table when the header button is clicked', async ({ page }) => {
@@ -116,17 +94,20 @@ test.describe('DataTable — collapse / expand', () => {
 
 test.describe('DataTable — kebab menu', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
+    // A menu needs a row to belong to.
+    await getSection(page, 'INGRESOS').getByRole('button', { name: 'Add item to Ingresos' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name').fill('Row with a menu');
+    await dialog.getByLabel(/Real value \(ARS\)/i).fill('10');
+    await dialog.getByLabel('Due Date').fill('2027-01-15');
+    await dialog.getByRole('button', { name: 'ADD ITEM' }).click();
+    await expect(dialog).toBeHidden();
   });
 
   test('opens kebab menu with Edit and Delete actions when a row exists', async ({ page }) => {
     const section = getSection(page, 'INGRESOS');
     const kebabTrigger = section.getByRole('button', { name: 'Row actions' }).first();
-
-    // Skip if there are no rows to interact with
-    const triggerCount = await kebabTrigger.count();
-    test.skip(triggerCount === 0, 'No rows in Ingresos — skipping kebab test');
 
     // Menu is initially closed
     await expect(kebabTrigger).toHaveAttribute('aria-expanded', 'false');
@@ -142,9 +123,6 @@ test.describe('DataTable — kebab menu', () => {
     const section = getSection(page, 'INGRESOS');
     const kebabTrigger = section.getByRole('button', { name: 'Row actions' }).first();
 
-    const triggerCount = await kebabTrigger.count();
-    test.skip(triggerCount === 0, 'No rows in Ingresos — skipping kebab test');
-
     await kebabTrigger.click();
     await expect(kebabTrigger).toHaveAttribute('aria-expanded', 'true');
 
@@ -156,9 +134,6 @@ test.describe('DataTable — kebab menu', () => {
   test('closes kebab menu when clicking outside', async ({ page }) => {
     const section = getSection(page, 'INGRESOS');
     const kebabTrigger = section.getByRole('button', { name: 'Row actions' }).first();
-
-    const triggerCount = await kebabTrigger.count();
-    test.skip(triggerCount === 0, 'No rows in Ingresos — skipping kebab test');
 
     await kebabTrigger.click();
     await expect(kebabTrigger).toHaveAttribute('aria-expanded', 'true');
@@ -175,8 +150,7 @@ test.describe('DataTable — kebab menu', () => {
 
 test.describe('DataTable — add item', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('opens the Add Item form when "+ ADD ITEM" is clicked', async ({ page }) => {
@@ -253,8 +227,7 @@ test.describe('DataTable — add item', () => {
 
 test.describe('DataTable — edit item', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('opens Edit Item form pre-filled via kebab > Edit', async ({ page }) => {
@@ -329,8 +302,7 @@ test.describe('DataTable — edit item', () => {
 
 test.describe('DataTable — delete item', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!HAS_AUTH, 'TEST_USER_EMAIL / TEST_USER_PASSWORD not set');
-    await loginAndGoToDashboard(page);
+    await signInAsNewUser(page);
   });
 
   test('removes a row from the table when Delete is selected from kebab', async ({ page }) => {

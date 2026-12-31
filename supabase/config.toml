@@ -1,0 +1,29 @@
+# The Supabase that browser tests run against, on a laptop or in CI. Never production.
+project_id = "cremilo"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://127.0.0.1:3000"
+
+[auth.email]
+enable_confirmations = false
+
+# Each browser test signs in, so the default limit is too low.
+[auth.rate_limit]
+sign_in_sign_ups = 1000
+
+# The app uses the database, auth and the REST API only.
+[realtime]
+enabled = false
+[studio]
+enabled = false
+[inbucket]
+enabled = false
+[storage]
+enabled = false
+[edge_runtime]
+enabled = false
+[analytics]
+enabled = false
