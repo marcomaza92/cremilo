@@ -215,13 +215,13 @@
 
 .badge--vencido {
   background: var(--color-brand-red);
-  color: #ffffff;
+  color: var(--color-on-primary);
   border-color: var(--color-brand-red);
 }
 
 .badge--pagado {
   background: #2d6a4f;
-  color: #ffffff;
+  color: var(--color-on-primary);
   border-color: #2d6a4f;
 }
 
