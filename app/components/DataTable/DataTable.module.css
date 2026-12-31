@@ -108,7 +108,7 @@
 }
 
 .table__row--vencido {
-  background: #fff0f0;
+  background: var(--color-on-primary-container);
   border-left: 4px solid var(--color-brand-red);
 }
 

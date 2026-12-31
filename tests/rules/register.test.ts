@@ -38,20 +38,9 @@ const rows = read("RULES.md")
     return { id, level, name, file };
   });
 
-const DASHBOARD = "app/(dashboard-layout)/config/";
-/** The declarations excused until the owner picks a token. A new one needs adding here as well. */
+/** The declarations excused until there is a token for them. A new one needs adding here as well. */
 const AWAITING_OWNER = {
-  [`${DASHBOARD}FormatSection.module.css`]: [
-    ".format__preview { background: var(--color-surface-variant, #f5f5f0) }",
-  ],
-  [`${DASHBOARD}GlobalCurrencySection.module.css`]: [
-    ".currency__preview { background: var(--color-surface-variant, #f5f5f0) }",
-  ],
-  [`${DASHBOARD}RatesSection.module.css`]: [
-    ".rates__formRow { background-color: var(--color-surface-variant, #f5f5f0) }",
-  ],
   "app/components/DataTable/DataTable.module.css": [
-    ".table__row--vencido { background: #fff0f0 }",
     ".table__row--pagado { background: #f0fff4 }",
     ".table__row--pagado { border-left: 4px solid #2d6a4f }",
     ".badge--pagado { background: #2d6a4f }",
