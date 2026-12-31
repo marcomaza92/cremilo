@@ -30,7 +30,7 @@ async function readRates(db: SupabaseClient): Promise<Rate[] | null> {
 }
 
 export default function GlobalCurrencySection() {
-  const { config, loading, saving, error, update } = useUserConfig();
+  const { config, loading, saving, error, loadError, update } = useUserConfig();
   const [rates, setRates] = useState<Rate[]>([]);
   const [ratesLoading, setRatesLoading] = useState(true);
   const [ratesFailed, setRatesFailed] = useState(false);
@@ -62,6 +62,7 @@ export default function GlobalCurrencySection() {
 
   return (
     <div className={styles.currency} aria-busy={saving}>
+      {loadError && <ErrorBanner message={loadError} />}
       {error && <ErrorBanner message={error} />}
 
       <div className={styles.currency__row}>
