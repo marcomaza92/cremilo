@@ -1,16 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
+import ErrorBanner from "@/app/components/ErrorBanner/ErrorBanner";
 import { useRates } from "@/app/hooks/useRates";
 import styles from "./RatesSection.module.css";
 
 export default function RatesSection() {
-  const { rates, loading, adding, setAdding, add, remove } = useRates();
+  const { rates, loading, adding, setAdding, error, clearError, add, remove } = useRates();
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
 
   function openForm() {
+    clearError();
     setAdding(true);
     setName("");
     setValue("");
@@ -18,6 +20,7 @@ export default function RatesSection() {
   }
 
   function cancel() {
+    clearError();
     setAdding(false);
     setName("");
     setValue("");
@@ -27,13 +30,15 @@ export default function RatesSection() {
     e.preventDefault();
     const parsed = parseFloat(value);
     if (!name.trim() || isNaN(parsed)) return;
-    await add(name.trim(), parsed);
+    if (!(await add(name.trim(), parsed))) return;
     setName("");
     setValue("");
   }
 
   return (
     <div className={styles.rates}>
+      {error && <ErrorBanner message={error} />}
+
       {loading ? (
         <p className={styles.rates__empty}>Cargando...</p>
       ) : (
@@ -76,7 +81,7 @@ export default function RatesSection() {
             {adding && (
               <tr className={styles.rates__formRow}>
                 <td className={styles.rates__td} colSpan={3}>
-                  <form className={styles.rates__form} onSubmit={handleSubmit}>
+                  <form className={styles.rates__form} onSubmit={(e) => void handleSubmit(e)}>
                     <input
                       ref={nameRef}
                       className={styles.rates__input}

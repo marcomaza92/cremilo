@@ -27,20 +27,27 @@ export function useTransactions(section: Section) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("transactions")
-      .select(ENTRY_COLUMNS)
-      .eq("section", section)
-      .order("created_at", { ascending: true });
+    const failed = `Could not load your ${section} entries. Check your connection and try again.`;
+    try {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select(ENTRY_COLUMNS)
+        .eq("section", section)
+        .order("created_at", { ascending: true });
 
-    if (!error && data) {
-      setRows(data.map(toRow));
+      if (error || !data) {
+        setError(failed);
+      } else {
+        setRows(data.map(toRow));
+      }
+    } catch {
+      setError(failed);
     }
     setLoading(false);
   }, [section]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   function openAdd() {
@@ -109,8 +116,9 @@ export function useTransactions(section: Section) {
     editItem,
     openAdd,
     openEdit,
-    remove,
-    save,
+    // Neither rejects: a write that fails is reported through `error`.
+    remove: (id: string) => void remove(id),
+    save: (data: ItemFormData) => void save(data),
     cancel,
   };
 }
