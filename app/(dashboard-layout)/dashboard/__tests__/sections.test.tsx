@@ -175,6 +175,19 @@ describe.each(sections)("%s section", (section, Section) => {
     );
   });
 
+  it("MC-16: a failed read stays reported, and the list is not called empty", async () => {
+    fake.state.readFault = "error";
+    render(<Section />);
+    await screen.findByRole("alert");
+    expect(screen.queryByText("No items yet.")).toBeNull();
+    fireEvent.click(button(/add item/i));
+    fireEvent.click(button("CANCEL"));
+    expect(screen.getByRole("alert").textContent).toContain("Could not load");
+    fillNewEntry();
+    expect(await screen.findByText("Gym")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("Could not load");
+  });
+
   it("adds and deletes an entry when the writes succeed", async () => {
     render(<Section />);
     await screen.findByText("Rent");

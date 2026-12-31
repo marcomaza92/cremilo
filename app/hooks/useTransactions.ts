@@ -20,6 +20,8 @@ export function useTransactions(section: Section) {
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Apart from `error`: only a load that succeeds makes this one untrue.
+  const [loadError, setLoadError] = useState<string | null>(null);
   // Rows stay on screen until the database confirms a delete; do not act on them again.
   const deleting = useRef(new Set<string>());
 
@@ -36,12 +38,13 @@ export function useTransactions(section: Section) {
         .order("created_at", { ascending: true });
 
       if (error || !data) {
-        setError(failed);
+        setLoadError(failed);
       } else {
         setRows(data.map(toRow));
+        setLoadError(null);
       }
     } catch {
-      setError(failed);
+      setLoadError(failed);
     }
     setLoading(false);
   }, [section]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,6 +115,7 @@ export function useTransactions(section: Section) {
     rows,
     loading,
     error,
+    loadError,
     formMode,
     editItem,
     openAdd,

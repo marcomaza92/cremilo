@@ -6,16 +6,18 @@ import ErrorBanner from "@/app/components/ErrorBanner/ErrorBanner";
 import { useGastosFijos } from "@/app/hooks/useGastosFijos";
 
 export default function GastosFijosSection() {
-  const { rows, error, formMode, editItem, openAdd, openEdit, remove, save, cancel } =
+  const { rows, error, loadError, formMode, editItem, openAdd, openEdit, remove, save, cancel } =
     useGastosFijos();
 
   return (
     <>
+      {loadError && <ErrorBanner message={loadError} />}
       {error && !formMode && <ErrorBanner message={error} />}
 
       <DataTable
         title="Gastos Fijos"
         rows={rows}
+        loadFailed={loadError !== null}
         onAdd={openAdd}
         onEdit={openEdit}
         onDelete={remove}

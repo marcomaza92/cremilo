@@ -6,16 +6,18 @@ import ErrorBanner from "@/app/components/ErrorBanner/ErrorBanner";
 import { useIngresos } from "@/app/hooks/useIngresos";
 
 export default function IngresosSection() {
-  const { rows, error, formMode, editItem, openAdd, openEdit, remove, save, cancel } =
+  const { rows, error, loadError, formMode, editItem, openAdd, openEdit, remove, save, cancel } =
     useIngresos();
 
   return (
     <>
+      {loadError && <ErrorBanner message={loadError} />}
       {error && !formMode && <ErrorBanner message={error} />}
 
       <DataTable
         title="Ingresos"
         rows={rows}
+        loadFailed={loadError !== null}
         onAdd={openAdd}
         onEdit={openEdit}
         onDelete={remove}
