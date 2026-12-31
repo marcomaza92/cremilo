@@ -1,0 +1,122 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import stylelint from "stylelint";
+import { describe, expect, it, vi } from "vitest";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+
+// Loading ESLint or Stylelint for the first time takes far longer on a busy machine than a test does.
+vi.setConfig({ testTimeout: 60_000 });
+
+/** What the repository's config says about this style sheet text, were it in that file. */
+async function complaints(code: string, file = "app/probe.module.css") {
+  const { results } = await stylelint.lint({ code, codeFilename: join(root, file), cwd: root });
+  return results.flatMap((result) => result.warnings.map((warning) => warning.text));
+}
+
+describe("colours", () => {
+  it.each([
+    "color: #fff",
+    "color: #2D6A4F",
+    "color: white",
+    "border: 1px solid rebeccapurple",
+    "background: rgba(0, 0, 0, 0.5)",
+    "color: hsl(0 0% 0%)",
+    "color: oklch(50% 0 0)",
+    "color: var(--color-primary, #d62828)",
+    "box-shadow: 4px 4px 0 black",
+    "background: color-mix(in srgb, red 50%, transparent)",
+    "--color-local: #123456",
+  ])("refuses `%s`", async (declaration) => {
+    expect(await complaints(`.probe { ${declaration}; }`)).toEqual([
+      expect.stringContaining("Colour written by hand"),
+    ]);
+  });
+
+  it.each([
+    "color: var(--color-on-surface)",
+    "color: transparent",
+    "border-color: currentColor",
+    "background: color-mix(in srgb, var(--color-brand-black) 55%, transparent)",
+    "background: url('dots.svg#fff')",
+    'content: "#fff red"',
+    "animation: rowHighlight 1s ease-out",
+  ])("allows `%s`", async (declaration) => {
+    expect(await complaints(`.probe { ${declaration}; }`)).toEqual([]);
+  });
+
+  it("is not switched off by a comment", async () => {
+    const code = "/* stylelint-disable */\n.probe { color: #fff; }";
+    expect(await complaints(code)).toHaveLength(1);
+  });
+});
+
+describe("corners", () => {
+  it.each([
+    "border-radius: 4px",
+    "border-radius: 50%",
+    "border-radius: 0 4px 0 0",
+    "border-top-left-radius: 2px",
+    "-webkit-border-radius: 2px",
+    "--radius: 4px",
+  ])("refuses `%s`", async (declaration) => {
+    expect(await complaints(`.probe { ${declaration}; }`)).toEqual([
+      expect.stringContaining("Corners are square"),
+    ]);
+  });
+
+  it.each(["border-radius: 0", "border-radius: 0px 0 / 0", "border-radius: var(--radius)"])(
+    "allows `%s`",
+    async (declaration) => {
+      expect(await complaints(`.probe { ${declaration}; }`)).toEqual([]);
+    }
+  );
+});
+
+describe("tokens", () => {
+  const tokens = (declaration: string) => complaints(`:root { ${declaration}; }`, "app/globals.css");
+
+  it("are written out where DESIGN.md gives that value", async () => {
+    expect(await tokens("--color-brand-red: #D62828")).toEqual([]);
+  });
+
+  it.each(["--color-brand-red: #000000", "--color-paid-green: #2d6a4f"])(
+    "are not invented: `%s`",
+    async (declaration) => {
+      expect(await tokens(declaration)).toHaveLength(1);
+    }
+  );
+
+  it("are defined in app/globals.css only", async () => {
+    expect(await complaints(":root { --color-brand-red: #d62828; }")).toHaveLength(1);
+  });
+
+  it("are all in globals.css as DESIGN.md has them", async () => {
+    const found = await complaints(readFileSync(join(root, "app/globals.css"), "utf8"), "app/globals.css");
+    expect(found).toEqual([]);
+  });
+});
+
+describe("declarations awaiting the owner", () => {
+  const file = "app/components/DataTable/DataTable.module.css";
+  const real = readFileSync(join(root, file), "utf8");
+
+  it("are the only ones excused in their file", async () => {
+    expect(await complaints(real, file)).toEqual([]);
+  });
+
+  it("are excused once, not again", async () => {
+    const again = `${real}\n.table__row--vencido { background: #fff0f0; }`;
+    expect(await complaints(again, file)).toEqual([expect.stringContaining("#fff0f0")]);
+  });
+
+  it("do not excuse the same colour elsewhere", async () => {
+    expect(await complaints(`${real}\n.other { background: #fff0f0; }`, file)).toHaveLength(1);
+  });
+
+  it("are reported once they are gone, so the list only shrinks", async () => {
+    const fixed = real.replace("background: #fff0f0;", "background: var(--color-surface);");
+    expect(await complaints(fixed, file)).toEqual([expect.stringContaining("take it off awaitingOwner")]);
+  });
+});
