@@ -68,7 +68,7 @@
 }
 
 .rates__formRow {
-  background-color: var(--color-surface-variant, #f5f5f0);
+  background-color: var(--color-surface-container-low);
 }
 
 .rates__form {
