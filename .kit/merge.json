@@ -1,0 +1,6 @@
+{
+  "into": "staging",
+  "checks": ["lint-and-build", "e2e", "mutation", "naming"],
+  "open": ["^(app|components|utils|types|tests)/.*\\.(ts|tsx|css)$", "^public/.*\\.(svg|png|jpg|webp|ico)$"],
+  "kept": ["^app/\\(auth-layout\\)/", "^utils/(supabase|e2e|globals)/", "^tests/rules/register"]
+}
