@@ -1,9 +1,5 @@
 import { test, expect } from '@playwright/test';
-
-// Test credentials from env — fall back to a safe placeholder that will
-// never match a real account (used for error-path tests only).
-const TEST_EMAIL = process.env.TEST_USER_EMAIL ?? 'test@cremilo.dev';
-const TEST_PASSWORD = process.env.TEST_USER_PASSWORD ?? 'TestPass123!';
+import { signInAsNewUser } from '../users';
 
 test.describe('Login page', () => {
   test.beforeEach(async ({ page }) => {
@@ -94,21 +90,9 @@ test.describe('Register page', () => {
 
 test.describe('Login happy path + logout', () => {
   test('logs in with valid credentials and logs out', async ({ page }) => {
-    test.skip(
-      !process.env.TEST_USER_EMAIL || !process.env.TEST_USER_PASSWORD,
-      'TEST_USER_EMAIL / TEST_USER_PASSWORD not set — skipping live auth test',
-    );
+    await signInAsNewUser(page);
 
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(TEST_EMAIL);
-    await page.getByLabel('Password').fill(TEST_PASSWORD);
-    await page.getByRole('button', { name: 'Log in' }).click();
-
-    // Should land on /dashboard after successful login
-    await expect(page).toHaveURL('/dashboard');
-
-    // Log out
-    await page.getByRole('button', { name: 'Log out' }).click();
+    await page.getByRole('button', { name: /log ?out/i }).click();
 
     // Should redirect back to /login
     await expect(page).toHaveURL('/login');

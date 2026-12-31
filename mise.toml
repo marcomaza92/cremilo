@@ -2,3 +2,4 @@
 [tools]
 node = "26.15.1"
 pnpm = "10.13.1"
+supabase = "2.107.0"
