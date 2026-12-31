@@ -45,6 +45,8 @@ test("MC-11: the chosen payment method is still there after a reload", async ({ 
 
 test("an edit and a delete survive a reload", async ({ page }) => {
   await addEntry(page, "Sueldo");
+  // Stays put: once it shows after a reload, the stored entries have been read.
+  await addEntry(page, "Aguinaldo");
 
   await choose(page, "Sueldo", "Edit");
   await page.getByRole("dialog").getByLabel(/Real value/).fill("250");
@@ -56,7 +58,9 @@ test("an edit and a delete survive a reload", async ({ page }) => {
   await choose(page, "Sueldo", "Delete");
   await expect(row(page, "Sueldo")).toHaveCount(0);
   await page.reload();
-  await expect(ingresos(page).getByText("No items yet.")).toBeVisible();
+  // An empty table also shows before anything is read, so wait for the other entry first.
+  await expect(row(page, "Aguinaldo")).toBeVisible();
+  await expect(row(page, "Sueldo")).toHaveCount(0);
 });
 
 test("MC-16: a failed add says so and keeps what was typed", async ({ page }) => {
