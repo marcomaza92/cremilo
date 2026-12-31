@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import ErrorBanner from "@/app/components/ErrorBanner/ErrorBanner";
 import { createClient } from "@/utils/supabase/client";
 import { useUserConfig } from "@/app/hooks/useUserConfig";
 import { Rate } from "@/app/hooks/useRates";
@@ -9,28 +11,42 @@ import styles from "./GlobalCurrencySection.module.css";
 const CURRENCIES = ["ARS", "USD", "EUR"] as const;
 type Currency = (typeof CURRENCIES)[number];
 
+/** The user's rates, or null when they could not be read. */
+async function readRates(db: SupabaseClient): Promise<Rate[] | null> {
+  try {
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) return null;
+    const { data, error } = await db
+      .from("rates")
+      .select("id, name, value")
+      .eq("user_id", user.id)
+      .order("name", { ascending: true });
+    return error ? null : (data as Rate[]);
+  } catch {
+    return null;
+  }
+}
+
 export default function GlobalCurrencySection() {
-  const { config, loading, saving, update } = useUserConfig();
+  const { config, loading, saving, error, update } = useUserConfig();
   const [rates, setRates] = useState<Rate[]>([]);
   const [ratesLoading, setRatesLoading] = useState(true);
+  const [ratesFailed, setRatesFailed] = useState(false);
 
   const currency = config.global_currency as Currency;
   const showRateSelector = currency !== "ARS";
 
   useEffect(() => {
-    const supabase = createClient();
-    (async () => {
+    async function loadRates() {
       setRatesLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setRatesLoading(false); return; }
-      const { data } = await supabase
-        .from("rates")
-        .select("id, name, value")
-        .eq("user_id", user.id)
-        .order("name", { ascending: true });
-      setRates((data as Rate[]) ?? []);
+      const read = await readRates(createClient());
+      if (read) setRates(read);
+      setRatesFailed(!read);
       setRatesLoading(false);
-    })();
+    }
+    void loadRates();
   }, []);
 
   function setCurrency(next: Currency) {
@@ -46,6 +62,8 @@ export default function GlobalCurrencySection() {
 
   return (
     <div className={styles.currency} aria-busy={saving}>
+      {error && <ErrorBanner message={error} />}
+
       <div className={styles.currency__row}>
         <span className={styles.currency__label}>Moneda predeterminada</span>
         <div
@@ -77,6 +95,8 @@ export default function GlobalCurrencySection() {
           </label>
           {ratesLoading ? (
             <span className={styles.currency__hint}>Cargando tasas...</span>
+          ) : ratesFailed ? (
+            <ErrorBanner message="No se pudieron cargar las tasas. Revisá tu conexión e intentá de nuevo." />
           ) : rates.length === 0 ? (
             <span className={styles.currency__hint}>
               Agregá una tasa en la sección TASAS primero.

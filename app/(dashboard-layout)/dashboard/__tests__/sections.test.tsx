@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb, rent } from "@/utils/entries/__tests__/fakeDb";
 import GastosFijosSection from "../GastosFijosSection";
@@ -65,7 +65,7 @@ describe.each(sections)("%s section", (section, Section) => {
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await rowAction("Edit");
     expect(method().value).toBe("Transferencia");
-    expect(fake.state.records[0].payment_method).toBe("Transferencia");
+    expect(fake.state.records[0]?.payment_method).toBe("Transferencia");
   });
 
   it("MC-16: a failed add says so, keeps the form and shows no new row", async () => {
@@ -167,13 +167,22 @@ describe.each(sections)("%s section", (section, Section) => {
     expect(document.activeElement).toBe(date);
   });
 
+  it.each(["error", "throw"] as const)("MC-16: a failed read says so (%s)", async (fault) => {
+    fake.state.readFault = fault;
+    render(<Section />);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      `Could not load your ${section} entries`
+    );
+  });
+
   it("adds and deletes an entry when the writes succeed", async () => {
     render(<Section />);
     await screen.findByText("Rent");
     fillNewEntry();
     expect(await screen.findByText("Gym")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: "Row actions" })[1]);
+    const gym = within(screen.getByRole("row", { name: /Gym/ }));
+    fireEvent.click(gym.getByRole("button", { name: "Row actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     await vi.waitFor(() => expect(screen.queryByText("Gym")).toBeNull());
     expect(screen.queryByRole("alert")).toBeNull();
