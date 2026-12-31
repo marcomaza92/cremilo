@@ -29,16 +29,17 @@ export function useCreateRate() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("rates")
-        .insert({ user_id: user!.id, name, value, updated_at: new Date().toISOString() })
+        .insert({ user_id: user.id, name, value, updated_at: new Date().toISOString() })
         .select("id, user_id, name, value, updated_at")
         .single();
       if (error) throw error;
       return data as Rate;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: RATES_KEY });
+      void queryClient.invalidateQueries({ queryKey: RATES_KEY });
     },
   });
 }
@@ -58,7 +59,7 @@ export function useUpdateRate() {
       return data as Rate;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: RATES_KEY });
+      void queryClient.invalidateQueries({ queryKey: RATES_KEY });
     },
   });
 }
@@ -84,8 +85,8 @@ export function useDeleteRate() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: RATES_KEY });
-      queryClient.invalidateQueries({ queryKey: USER_CONFIG_KEY });
+      void queryClient.invalidateQueries({ queryKey: RATES_KEY });
+      void queryClient.invalidateQueries({ queryKey: USER_CONFIG_KEY });
     },
   });
 }

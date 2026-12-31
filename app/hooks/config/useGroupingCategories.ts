@@ -29,16 +29,17 @@ export function useCreateGroupingCategory() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("grouping_categories")
-        .insert({ user_id: user!.id, name })
+        .insert({ user_id: user.id, name })
         .select("id, user_id, name, created_at")
         .single();
       if (error) throw error;
       return data as GroupingCategory;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
     },
   });
 }
@@ -58,7 +59,7 @@ export function useUpdateGroupingCategory() {
       return data as GroupingCategory;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
     },
   });
 }
@@ -78,7 +79,7 @@ export function useDeleteGroupingCategory() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
     },
   });
 }

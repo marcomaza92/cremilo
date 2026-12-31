@@ -17,6 +17,15 @@ export function parseStatus(output: string): { url: string; anonKey: string } {
   return { url, anonKey };
 }
 
+/** The local database's address and key, as the Playwright config leaves them for its workers. */
+export function e2eSupabase(env: Record<string, string | undefined> = process.env) {
+  const { E2E_SUPABASE_URL: url, E2E_SUPABASE_ANON_KEY: anonKey } = env;
+  if (!url || !anonKey) {
+    throw new Error("E2E_SUPABASE_URL and E2E_SUPABASE_ANON_KEY are not set. Run `pnpm test:e2e`.");
+  }
+  return { url, anonKey };
+}
+
 export function localSupabase() {
   return parseStatus(execFileSync("supabase", ["status", "-o", "env"], { encoding: "utf8" }));
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page } from "@playwright/test";
+import { e2eSupabase } from "../../utils/e2e/localSupabase";
 
 /**
  * Signs a new user up in the local database and logs the page in as them. Every test gets its
@@ -9,7 +10,8 @@ import { expect, type Page } from "@playwright/test";
 export async function signInAsNewUser(page: Page) {
   const email = `e2e-${randomUUID()}@cremilo.test`;
   const password = randomUUID();
-  const db = createClient(process.env.E2E_SUPABASE_URL!, process.env.E2E_SUPABASE_ANON_KEY!, {
+  const { url, anonKey } = e2eSupabase();
+  const db = createClient(url, anonKey, {
     auth: { persistSession: false },
   });
   const { error } = await db.auth.signUp({ email, password });

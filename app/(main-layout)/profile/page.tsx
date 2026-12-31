@@ -18,6 +18,9 @@ const Profile = async () => {
     .eq("id", data.user.id);
 
   const [currentUser] = userInfo ?? [];
+  if (!currentUser) {
+    throw new Error("No profile was found for the signed-in user.");
+  }
 
   return (
     <div>
