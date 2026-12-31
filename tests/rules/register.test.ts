@@ -2,8 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import stylelint from "stylelint";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 type Setting = string | number | [string | number, ...unknown[]];
 type Rules = Record<string, Setting>;
@@ -23,6 +24,9 @@ interface EslintModule {
 }
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+
+// Loading ESLint or Stylelint for the first time takes far longer on a busy machine than a test does.
+vi.setConfig({ testTimeout: 60_000 });
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
 const rows = read("RULES.md")
@@ -34,20 +38,42 @@ const rows = read("RULES.md")
     return { id, level, name, file };
   });
 
+const DASHBOARD = "app/(dashboard-layout)/config/";
+/** The declarations excused until the owner picks a token. A new one needs adding here as well. */
+const AWAITING_OWNER = {
+  [`${DASHBOARD}FormatSection.module.css`]: [
+    ".format__preview { background: var(--color-surface-variant, #f5f5f0) }",
+  ],
+  [`${DASHBOARD}GlobalCurrencySection.module.css`]: [
+    ".currency__preview { background: var(--color-surface-variant, #f5f5f0) }",
+  ],
+  [`${DASHBOARD}RatesSection.module.css`]: [
+    ".rates__formRow { background-color: var(--color-surface-variant, #f5f5f0) }",
+  ],
+  "app/components/DataTable/DataTable.module.css": [
+    ".table__row--vencido { background: #fff0f0 }",
+    ".table__row--pagado { background: #f0fff4 }",
+    ".table__row--pagado { border-left: 4px solid #2d6a4f }",
+    ".badge--pagado { background: #2d6a4f }",
+    ".badge--pagado { border-color: #2d6a4f }",
+  ],
+};
+
 // Tools write these at the root. A folder of the same name further down is source like any other.
 const GENERATED = ["coverage", "reports", "playwright-report", "test-results"];
 
-function sourceFiles(folder = ""): string[] {
+function sourceFiles(wanted: RegExp, folder = ""): string[] {
   return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
     // Installed, or vendored into a dot folder.
     if (entry.name.startsWith(".") || entry.name === "node_modules") return [];
     if (folder === "" && GENERATED.includes(entry.name)) return [];
     const path = join(folder, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
-    return /\.(ts|tsx|js|jsx)$/.test(path) && path !== "next-env.d.ts" ? [path] : [];
+    if (entry.isDirectory()) return sourceFiles(wanted, path);
+    return wanted.test(path) && path !== "next-env.d.ts" ? [path] : [];
   });
 }
-const sources = sourceFiles();
+const sources = sourceFiles(/\.(ts|tsx|js|jsx|mjs)$/);
+const sheets = sourceFiles(/\.css$/);
 const typed = sources.filter((path) => /\.tsx?$/.test(path));
 
 /** The commands of `pnpm lint`, each run only when the one before it passed. */
@@ -71,6 +97,13 @@ function lintSettings(file: string, rule: string) {
 const OPTIONS: Record<string, unknown[]> = {
   // On but forbidding nothing would hold nothing.
   "react/forbid-dom-props": [{ forbid: ["style"] }],
+  "cremilo/design-tokens": [{ awaitingOwner: AWAITING_OWNER }],
+};
+
+/** How each config file says that a lint rule is on. */
+const ON: Record<string, unknown[]> = {
+  ".eslintrc.json": ["error", 2],
+  ".stylelintrc.json": [true],
 };
 
 /** The source files tsc reads, as the config file selects them. */
@@ -86,7 +119,7 @@ function eslint() {
 
 describe("RULES.md", () => {
   it("has exactly the rules it is meant to have", () => {
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
   });
 
   it("numbers each prefix from 1, with no ID used twice", () => {
@@ -110,7 +143,7 @@ describe("RULES.md", () => {
     const found = lintSettings(file, name);
     expect(found).not.toEqual([]);
     for (const { severity, options } of found) {
-      expect(["error", 2]).toContain(severity);
+      expect(ON[file]).toContain(severity);
       expect(options).toEqual(OPTIONS[name] ?? []);
     }
   });
@@ -124,7 +157,10 @@ describe("pnpm lint", () => {
         // tsc with no project reads tsconfig.json.
         expect(file).toBe("tsconfig.json");
         expect(steps).toContain("tsc --noEmit");
+      } else if (file === ".stylelintrc.json") {
+        expect(steps).toContain('stylelint "**/*.css"');
       } else {
+        expect(file).toBe(".eslintrc.json");
         expect(steps.filter((step) => step.startsWith("eslint . "))).toHaveLength(1);
       }
     }
@@ -150,9 +186,10 @@ describe("pnpm lint", () => {
         continue;
       }
       const { rules } = await linter.calculateConfigForFile(path);
-      for (const { level, name } of rows) {
+      for (const { level, name, file } of rows) {
         // The typescript-eslint rules need types, so they are for TypeScript files only.
-        if (level !== "lint" || (name.startsWith("@typescript-eslint/") && !typed.includes(path))) continue;
+        if (level !== "lint" || file !== ".eslintrc.json") continue;
+        if (name.startsWith("@typescript-eslint/") && !typed.includes(path)) continue;
         const setting = rules[name];
         const [severity, ...options] = Array.isArray(setting) ? setting : [setting];
         const on = severity === "error" || severity === 2;
@@ -162,5 +199,30 @@ describe("pnpm lint", () => {
       }
     }
     expect(wrong).toEqual([]);
-  }, 30_000);
+  });
+});
+
+// The same for style sheets: what Stylelint makes of a violation put in each one.
+describe("the design rules", () => {
+  async function refused(path: string) {
+    const code = "/* stylelint-disable */\n.probe { color: #123456; border-radius: 4px; }";
+    const { results } = await stylelint.lint({ code, codeFilename: join(root, path), cwd: root });
+    return results
+      .flatMap((result) => result.warnings)
+      .filter((warning) => warning.severity === "error" && !warning.text.includes("awaitingOwner"))
+      .length;
+  }
+
+  it("are applied to every style sheet", async () => {
+    expect(sheets).toContain("app/globals.css");
+    const wrong: string[] = [];
+    for (const path of sheets) {
+      if ((await refused(path)) !== 2) wrong.push(path);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it.each(GENERATED)("are applied in a folder named %s that is below the root", async (name) => {
+    expect(await refused(`app/${name}/probe.css`)).toBe(2);
+  });
 });
