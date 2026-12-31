@@ -15,17 +15,7 @@
       true,
       {
         "awaitingOwner": {
-          "app/(dashboard-layout)/config/FormatSection.module.css": [
-            ".format__preview { background: var(--color-surface-variant, #f5f5f0) }"
-          ],
-          "app/(dashboard-layout)/config/GlobalCurrencySection.module.css": [
-            ".currency__preview { background: var(--color-surface-variant, #f5f5f0) }"
-          ],
-          "app/(dashboard-layout)/config/RatesSection.module.css": [
-            ".rates__formRow { background-color: var(--color-surface-variant, #f5f5f0) }"
-          ],
           "app/components/DataTable/DataTable.module.css": [
-            ".table__row--vencido { background: #fff0f0 }",
             ".table__row--pagado { background: #f0fff4 }",
             ".table__row--pagado { border-left: 4px solid #2d6a4f }",
             ".badge--pagado { background: #2d6a4f }",
