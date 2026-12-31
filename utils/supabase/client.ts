@@ -1,8 +1,10 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { supabaseEnv } from "./env";
 
 export function createClient() {
+  const { url, anonKey } = supabaseEnv();
   return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    url,
+    anonKey
   );
 }

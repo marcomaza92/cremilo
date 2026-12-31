@@ -36,18 +36,19 @@ export function useCreateCategory() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("categories")
-        .insert({ user_id: user!.id, name, grouping_category_id })
+        .insert({ user_id: user.id, name, grouping_category_id })
         .select("id, user_id, name, grouping_category_id, created_at")
         .single();
       if (error) throw error;
       return data as Category;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: CATEGORIES_KEY });
       // Invalidate child counts so the grouping delete button updates
-      queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
     },
   });
 }
@@ -75,7 +76,7 @@ export function useUpdateCategory() {
       return data as Category;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: CATEGORIES_KEY });
     },
   });
 }
@@ -96,8 +97,8 @@ export function useDeleteCategory() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CATEGORIES_KEY });
-      queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: CATEGORIES_KEY });
+      void queryClient.invalidateQueries({ queryKey: GROUPING_CATEGORIES_KEY });
     },
   });
 }

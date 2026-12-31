@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { localSupabase } from "./utils/e2e/localSupabase";
+import { e2eSupabase, localSupabase } from "./utils/e2e/localSupabase";
 
 // Browser tests only ever run against the Supabase started on this machine.
 // Read once: worker processes inherit what the main process found.
@@ -8,8 +8,7 @@ if (process.env.TEST_WORKER_INDEX === undefined) {
   process.env.E2E_SUPABASE_URL = found.url;
   process.env.E2E_SUPABASE_ANON_KEY = found.anonKey;
 }
-const url = process.env.E2E_SUPABASE_URL!;
-const anonKey = process.env.E2E_SUPABASE_ANON_KEY!;
+const { url, anonKey } = e2eSupabase();
 
 // Not 3000: a dev server left running there may be pointed at production.
 const baseURL = "http://localhost:3100";
