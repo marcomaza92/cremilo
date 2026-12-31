@@ -36,16 +36,17 @@ export function useCreatePaymentMethod() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("payment_methods")
-        .insert({ user_id: user!.id, name, type, card_last4: card_last4 ?? null })
+        .insert({ user_id: user.id, name, type, card_last4: card_last4 ?? null })
         .select("id, user_id, name, type, card_last4, created_at")
         .single();
       if (error) throw error;
       return data as PaymentMethod;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY });
+      void queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY });
     },
   });
 }
@@ -72,7 +73,7 @@ export function useUpdatePaymentMethod() {
       return data as PaymentMethod;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY });
+      void queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY });
     },
   });
 }
@@ -89,7 +90,7 @@ export function useDeletePaymentMethod() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY });
+      void queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY });
     },
   });
 }

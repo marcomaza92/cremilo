@@ -11,15 +11,18 @@ export interface ItemFormData {
   name: string;
   currency: Currency;
   amount: number;
-  rate?: number;
+  rate?: number | undefined;
   isPaid: boolean;
   paymentMethod: PaymentMethod;
   dueDate: string;
 }
 
+/** A field left undefined takes the form's default. */
+type ItemValues = { [K in keyof ItemFormData]?: ItemFormData[K] | undefined };
+
 export interface ItemFormProps {
   /** When provided, the form opens in edit mode with these values pre-filled. */
-  item?: Partial<ItemFormData> & { id?: string };
+  item?: (ItemValues & { id?: string }) | undefined;
   /** Pre-filled rate for USD mode (from global config). */
   globalRate?: number;
   /** Why the last save failed. The form stays open with what was typed. */
@@ -89,12 +92,12 @@ export default function ItemForm({
       if (e.shiftKey) {
         if (document.activeElement === first) {
           e.preventDefault();
-          last.focus();
+          last?.focus();
         }
       } else {
         if (document.activeElement === last) {
           e.preventDefault();
-          first.focus();
+          first?.focus();
         }
       }
     }
