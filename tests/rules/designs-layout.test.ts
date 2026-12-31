@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import stylelint from "stylelint";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 /** ESLint 8 ships no types; this is the part used here. */
@@ -15,7 +16,7 @@ interface EslintModule {
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
-// Loading ESLint for the first time takes far longer on a busy machine than a test does.
+// Loading ESLint or Stylelint for the first time takes far longer on a busy machine than a test does.
 vi.setConfig({ testTimeout: 60_000 });
 
 const SECTIONS = ["design-system", "flows"];
@@ -124,6 +125,17 @@ describe("WEB-1: mockups are linted like the app", () => {
       expect(await linter.isPathIgnored(path)).toBe(false);
       const { rules } = await linter.calculateConfigForFile(path);
       expect(rules["react/forbid-dom-props"]).toEqual(["error", { forbid: ["style"] }]);
+    }
+  );
+});
+
+describe("WEB-2: mockup styles use the design tokens", () => {
+  it.each(["designs/flows/CRE-9/table.module.css", "designs/design-system/CRE-9/DataTable.module.css"])(
+    "%s may not write a colour or round a corner",
+    async (path) => {
+      const code = ".probe { color: #123456; border-radius: 4px; }";
+      const { results } = await stylelint.lint({ code, codeFilename: join(root, path), cwd: root });
+      expect(results.flatMap((result) => (result.ignored ? [] : result.warnings))).toHaveLength(2);
     }
   );
 });
