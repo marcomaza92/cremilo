@@ -1,15 +1,34 @@
-# The files only the owner can approve: the held list of the merge gate and `kept` in .kit/merge.json.
-# Branch protection on staging requires their approval for these. Everything else has no owner, on purpose.
-# tests/rules/codeowners.test.ts (APP-3) holds this file to that list. The last matching line wins, and a
-# pattern that matches a folder takes everything in it.
+# The files only the owner can approve: everything but app code and its tests. The same set the merge gate leaves to
+# them: what is outside the folders `open` lists in .kit/merge.json, and what it holds inside those.
+# Branch protection on staging requires their approval for these. What has no owner, on purpose, is the code.
+# tests/rules/codeowners.test.ts (APP-3) holds this file to that. The last matching line wins, and a pattern that
+# matches a folder takes everything in it.
+
+# Everything.
+* @marcomaza92
+
+# The code folders have no owner. tests/ is one too, and only its test files are left unowned, below.
+/app/
+/utils/
+/types/
 
 # Test folders: helpers, setup and fixtures are held, the tests themselves are not.
 tests/ @marcomaza92
 __tests__/ @marcomaza92
-**/tests/**/*.test.*
-**/tests/**/*.spec.*
-**/__tests__/**/*.test.*
-**/__tests__/**/*.spec.*
+/tests/**/*.test.*
+/tests/**/*.spec.*
+/app/**/tests/**/*.test.*
+/app/**/tests/**/*.spec.*
+/app/**/__tests__/**/*.test.*
+/app/**/__tests__/**/*.spec.*
+/utils/**/tests/**/*.test.*
+/utils/**/tests/**/*.spec.*
+/utils/**/__tests__/**/*.test.*
+/utils/**/__tests__/**/*.spec.*
+/types/**/tests/**/*.test.*
+/types/**/tests/**/*.spec.*
+/types/**/__tests__/**/*.test.*
+/types/**/__tests__/**/*.spec.*
 
 # A folder named like a test, such as a snapshot folder, is no test: what is in it stays held.
 **/tests/**/*.test.*/ @marcomaza92
@@ -17,7 +36,7 @@ __tests__/ @marcomaza92
 **/__tests__/**/*.test.*/ @marcomaza92
 **/__tests__/**/*.spec.*/ @marcomaza92
 
-# Everything below is held, wherever the lines above left it.
+# Everything below is held, in the code folders too.
 
 # Dot files and folders.
 .* @marcomaza92
@@ -30,6 +49,23 @@ DESIGN.md @marcomaza92
 SKILL.md @marcomaza92
 MASTER-SETUP.md @marcomaza92
 RULES.md @marcomaza92
+CLAUDE.local.md @marcomaza92
+CLAUDE.override.md @marcomaza92
+AGENTS.local.md @marcomaza92
+AGENTS.override.md @marcomaza92
+GEMINI.local.md @marcomaza92
+GEMINI.override.md @marcomaza92
+DESIGN.local.md @marcomaza92
+DESIGN.override.md @marcomaza92
+SKILL.local.md @marcomaza92
+SKILL.override.md @marcomaza92
+MASTER-SETUP.local.md @marcomaza92
+MASTER-SETUP.override.md @marcomaza92
+RULES.local.md @marcomaza92
+RULES.override.md @marcomaza92
+
+# Who GitHub asks to review.
+CODEOWNERS @marcomaza92
 
 # Tool settings and request middleware, under every name Next.js runs.
 *.config.* @marcomaza92
@@ -43,9 +79,37 @@ proxy.jsx @marcomaza92
 proxy.mjs @marcomaza92
 proxy.ts @marcomaza92
 proxy.tsx @marcomaza92
+middleware.page.js @marcomaza92
+middleware.page.jsx @marcomaza92
+middleware.page.mjs @marcomaza92
+middleware.page.ts @marcomaza92
+middleware.page.tsx @marcomaza92
+proxy.page.js @marcomaza92
+proxy.page.jsx @marcomaza92
+proxy.page.mjs @marcomaza92
+proxy.page.ts @marcomaza92
+proxy.page.tsx @marcomaza92
 
 # Hosting.
 vercel.json @marcomaza92
+vercel.toml @marcomaza92
+vercel.js @marcomaza92
+vercel.cjs @marcomaza92
+vercel.mjs @marcomaza92
+vercel.ts @marcomaza92
+vercel.cts @marcomaza92
+vercel.mts @marcomaza92
+now.json @marcomaza92
+microfrontends.json @marcomaza92
+microfrontends.*.json @marcomaza92
+microfrontends-*.json @marcomaza92
+microfrontends_*.json @marcomaza92
+microfrontends.jsonc @marcomaza92
+microfrontends.*.jsonc @marcomaza92
+microfrontends-*.jsonc @marcomaza92
+microfrontends_*.jsonc @marcomaza92
+_redirects @marcomaza92
+_headers @marcomaza92
 netlify.toml @marcomaza92
 Dockerfile @marcomaza92
 *.Dockerfile @marcomaza92
@@ -55,6 +119,14 @@ Dockerfile_* @marcomaza92
 *.Dockerfile.* @marcomaza92
 *.Dockerfile-* @marcomaza92
 *.Dockerfile_* @marcomaza92
+Containerfile @marcomaza92
+*.Containerfile @marcomaza92
+Containerfile.* @marcomaza92
+Containerfile-* @marcomaza92
+Containerfile_* @marcomaza92
+*.Containerfile.* @marcomaza92
+*.Containerfile-* @marcomaza92
+*.Containerfile_* @marcomaza92
 compose.y*ml @marcomaza92
 compose.*.y*ml @marcomaza92
 compose-*.y*ml @marcomaza92
@@ -63,6 +135,10 @@ docker-compose.y*ml @marcomaza92
 docker-compose.*.y*ml @marcomaza92
 docker-compose-*.y*ml @marcomaza92
 docker-compose_*.y*ml @marcomaza92
+podman-compose.y*ml @marcomaza92
+podman-compose.*.y*ml @marcomaza92
+podman-compose-*.y*ml @marcomaza92
+podman-compose_*.y*ml @marcomaza92
 
 # What decides which commands the checks run, and what they install.
 package.json @marcomaza92
@@ -71,9 +147,18 @@ package.yaml @marcomaza92
 kit.json @marcomaza92
 tsconfig*.json @marcomaza92
 jsconfig*.json @marcomaza92
-pnpm-workspace.yaml @marcomaza92
+pnpm-workspace.y*ml @marcomaza92
 pnpmfile.cjs @marcomaza92
 pnpmfile.mjs @marcomaza92
+*.gyp @marcomaza92
+*.gypi @marcomaza92
+vitest.workspace.* @marcomaza92
+vitest.projects.* @marcomaza92
+cypress.json @marcomaza92
+cypress.env.json @marcomaza92
+bunfig.toml @marcomaza92
+deno.json @marcomaza92
+deno.jsonc @marcomaza92
 pnpm-lock*.yaml @marcomaza92
 package-lock.json @marcomaza92
 npm-shrinkwrap.json @marcomaza92
@@ -81,8 +166,7 @@ yarn.lock @marcomaza92
 bun.lock @marcomaza92
 bun.lockb @marcomaza92
 deno.lock @marcomaza92
-mise.lock @marcomaza92
-skills-lock.json @marcomaza92
+mise*.lock @marcomaza92
 mise*.toml @marcomaza92
 mise @marcomaza92
 mise-tasks @marcomaza92
@@ -98,7 +182,6 @@ eslint.* @marcomaza92
 eslint-* @marcomaza92
 eslint_* @marcomaza92
 eslintrc* @marcomaza92
-vitest.workspace.* @marcomaza92
 *.tsbuildinfo @marcomaza92
 *.d.ts @marcomaza92
 *.d.mts @marcomaza92
@@ -143,6 +226,7 @@ GNUmakefile @marcomaza92
 Makefile @marcomaza92
 justfile @marcomaza92
 Taskfile.y*ml @marcomaza92
+Taskfile.dist.y*ml @marcomaza92
 
 # The database.
 supabase @marcomaza92
@@ -163,11 +247,11 @@ supabase @marcomaza92
 **/__image_snapshots__/**/*.webp @marcomaza92
 
 # `kept` in .kit/merge.json. The first three hold sign-in code; utils/supabase is held with the database.
+# What else `kept` names is outside the code folders, so the first line has it.
 /app/(auth-layout)/ @marcomaza92
 /app/(dashboard-layout)/actions.* @marcomaza92
 /app/(dashboard-layout)/actions/ @marcomaza92
 /utils/e2e/ @marcomaza92
 /utils/globals/ @marcomaza92
 /tests/rules/ @marcomaza92
-/tools/ @marcomaza92
 __mocks__/ @marcomaza92
