@@ -44,6 +44,11 @@
   --color-error-container:    #ffdad6;
   --color-on-error-container: #93000a;
 
+  /* Success — paid state */
+  --color-success:           #2d6a4f;
+  --color-on-success:        #ffffff;
+  --color-success-container: #f0fff4;
+
   /* Background */
   --color-background:    #fcf9f8;
   --color-on-background: #1c1b1b;

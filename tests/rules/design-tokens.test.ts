@@ -147,25 +147,61 @@ describe("tokens", () => {
   });
 });
 
-describe("declarations awaiting the owner", () => {
+describe("the paid state", () => {
   const file = "app/components/DataTable/DataTable.module.css";
   const real = readFileSync(join(root, file), "utf8");
 
-  it("are the only ones excused in their file", async () => {
+  it.each([
+    "--color-success: #2d6a4f",
+    "--color-on-success: #ffffff",
+    "--color-success-container: #f0fff4",
+  ])("has the token `%s`, as DESIGN.md gives it", async (declaration) => {
+    expect(readFileSync(join(root, "app/globals.css"), "utf8").replace(/ +/g, " ")).toContain(`${declaration};`);
+    expect(await complaints(`:root { ${declaration}; }`, "app/globals.css")).toEqual([]);
+  });
+
+  it("is drawn with tokens, with nothing excused", async () => {
     expect(await complaints(real, file)).toEqual([]);
   });
 
-  it("are excused once, not again", async () => {
-    const again = `${real}\n.table__row--pagado { background: #f0fff4; }`;
-    expect(await complaints(again, file)).toEqual([expect.stringContaining("#f0fff4")]);
+  it.each([
+    ".table__row--pagado { background: #f0fff4 }",
+    ".table__row--pagado { border-left: 4px solid #2d6a4f }",
+    ".badge--pagado { background: #2d6a4f }",
+    ".badge--pagado { border-color: #2d6a4f }",
+  ])("refuses `%s` written by hand again", async (rule) => {
+    expect(await complaints(`${real}\n${rule}`, file)).toEqual([
+      expect.stringContaining("Colour written by hand"),
+    ]);
+  });
+});
+
+// The repository lists none. The plugin still takes a list, so what one excuses stays narrow.
+describe("a declaration listed in awaitingOwner", () => {
+  const file = "app/probe.module.css";
+  const listed = ".probe { color: #fff }";
+  const config = {
+    plugins: [join(root, "tools/stylelint-design-tokens.mjs")],
+    rules: { "cremilo/design-tokens": [true, { awaitingOwner: { [file]: [listed] } }] },
+  };
+
+  async function found(code: string) {
+    const { results } = await stylelint.lint({ code, codeFilename: join(root, file), config });
+    return results.flatMap((result) => result.warnings.map((warning) => warning.text));
+  }
+
+  it("is excused once, not again", async () => {
+    expect(await found(listed)).toEqual([]);
+    expect(await found(`${listed}\n${listed}`)).toEqual([expect.stringContaining("#fff")]);
   });
 
-  it("do not excuse the same colour elsewhere", async () => {
-    expect(await complaints(`${real}\n.other { background: #f0fff4; }`, file)).toHaveLength(1);
+  it("does not excuse the same colour elsewhere", async () => {
+    expect(await found(`${listed}\n.other { color: #fff }`)).toHaveLength(1);
   });
 
-  it("are reported once they are gone, so the list only shrinks", async () => {
-    const fixed = real.replace("background: #f0fff4;", "background: var(--color-surface);");
-    expect(await complaints(fixed, file)).toEqual([expect.stringContaining("take it off awaitingOwner")]);
+  it("is reported once it is gone, so the list only shrinks", async () => {
+    expect(await found(".probe { display: block }")).toEqual([
+      expect.stringContaining("take it off awaitingOwner"),
+    ]);
   });
 });
