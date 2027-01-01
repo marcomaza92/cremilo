@@ -5,9 +5,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const settings: Record<string, unknown> & { kept: string[] } = JSON.parse(
+const settings: Record<string, unknown> & { open: string[]; kept: string[] } = JSON.parse(
   readFileSync(join(root, ".kit/merge.json"), "utf8")
 );
+// The gate matches a code folder as written, from the root.
+const inCode = (path: string) => settings.open.some((folder) => path.startsWith(folder));
 // Case is ignored, as the gate does.
 const kept = (path: string) => settings.kept.some((pattern) => new RegExp(pattern, "i").test(path));
 
@@ -37,9 +39,32 @@ function files(folder: string): string[] {
   });
 }
 
-describe("APP-2: what weakens a check, or guards sign-in or data, waits for the owner", () => {
-  it("merges everything else by rule, so it has no list of open places", () => {
-    expect(Object.keys(settings).sort()).toEqual(["checks", "into", "kept"]);
+describe("APP-2: only code merges by rule, and not what weakens a check or guards sign-in or data", () => {
+  it("lists the folders of app code and its tests, and no other", () => {
+    expect(Object.keys(settings).sort()).toEqual(["checks", "into", "kept", "open"]);
+    expect(settings.open).toEqual(["app/", "utils/", "types/", "tests/"]);
+  });
+
+  it.each(settings.open)("has code in %s", (folder) => {
+    expect(sources.some((path) => path.startsWith(folder))).toBe(true);
+  });
+
+  it.each([
+    // Designs and their instructions for agents, documents, and the checks' own scripts.
+    "designs/flows/CRE-9/table.empty.tsx",
+    "designs/README.md",
+    "README.md",
+    "tools/new-check.mjs",
+    "public/logo.svg",
+    "supabase/migrations/1.sql",
+    "middleware.ts",
+    "new-folder/a.ts",
+    // Near misses of a code folder.
+    "application/page.tsx",
+    "App/page.tsx",
+    "src/app/page.tsx",
+  ])("leaves %s to the owner, outside the code folders", (path) => {
+    expect(inCode(path)).toBe(false);
   });
 
   it.each([...files("tests/rules"), ...files("app/(auth-layout)"), ...files("utils/supabase"), ...files("utils/e2e")])(
@@ -97,11 +122,8 @@ describe("APP-2: what weakens a check, or guards sign-in or data, waits for the 
     "app/(dashboard-layout)/config/__tests__/failures.test.tsx",
     "tests/e2e/smoke.spec.ts",
     "types/database.ts",
-    "designs/flows/CRE-9/table.empty.tsx",
-    "designs/README.md",
-    "README.md",
   ])("lets %s merge by rule", (path) => {
-    expect(kept(path)).toBe(false);
+    expect([inCode(path), kept(path)]).toEqual([true, false]);
   });
 });
 

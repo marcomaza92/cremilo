@@ -8,27 +8,45 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 const OWNER = "@marcomaza92";
 
-const { kept }: { kept: string[] } = JSON.parse(read(".kit/merge.json"));
+const { open, kept }: { open: string[]; kept: string[] } = JSON.parse(read(".kit/merge.json"));
 
 // The two lists below are copied from koseito-kit's tools/merge.ts, which holds these in every repository.
-const ALWAYS_HELD =
-  /^(CLAUDE|AGENTS|GEMINI|DESIGN|SKILL|MASTER-SETUP|RULES)\.md$|\.config\.|^(middleware|proxy)\.(js|jsx|mjs|ts|tsx)$|^(vercel\.json|netlify\.toml)$|^(.*\.)?Dockerfile([._-].*)?$|^(docker-)?compose([._-].*)?\.ya?ml$/i;
+const ALWAYS_HELD = new RegExp(
+  [
+    /^(CLAUDE|AGENTS|GEMINI|DESIGN|SKILL|MASTER-SETUP|RULES)(\.(local|override))?\.md$/,
+    /\.config\./,
+    /^(middleware|proxy)(\.page)?\.(js|jsx|mjs|ts|tsx)$/,
+    /^CODEOWNERS$/,
+    /^(vercel\.(json|toml|[cm]?[jt]s)|now\.json|microfrontends([._-].*)?\.jsonc?|netlify\.toml|_redirects|_headers)$/,
+    /^(.*\.)?(Dockerfile|Containerfile)([._-].*)?$/,
+    /^((docker|podman)-)?compose([._-].*)?\.ya?ml$/,
+  ]
+    .map((part) => part.source)
+    .join("|"),
+  "i"
+);
 
 const COMMON = [
-  /(^|\/)(package\.(json|json5|yaml)|kit\.json|(ts|js)config[^/]*\.json|pnpm-workspace\.yaml|pnpmfile\.[cm]js)$/i,
-  /(^|\/)(pnpm-lock[^/]*\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|deno\.lock|mise\.lock)$/i,
+  /(^|\/)(package\.(json|json5|yaml)|kit\.json|(ts|js)config[^/]*\.json|pnpm-workspace\.ya?ml|pnpmfile\.[cm]js)$/i,
+  /\.gypi?$/i,
+  /(^|\/)(vitest\.(workspace|projects)\.[^/]+|cypress(\.env)?\.json|bunfig\.toml|deno\.jsonc?)$/i,
+  /(^|\/)(pnpm-lock[^/]*\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|deno\.lock|mise[^/]*\.lock)$/i,
   /(^|\/)(mise[^/]*\.toml$|mise(-tasks)?(\/|$))/i,
   /(^|\/)(stryker|eslint)([._-]|rc)|\.tsbuildinfo$|\.d\.([^/.]+\.)?[cm]?ts$/i,
   /(^|\/)(((vitest|jest|tests?|e2e|playwright|cypress)[._-]?)?(global[._-]?)?(setup|teardown)(tests)?|[^/]*\.(setup|teardown))\.[cm]?[jt]sx?$/i,
   /(^|\/)(tests?|e2e|cypress)\/([^/]+\/)*(setup|support)(\/|$)/i,
-  /(^|\/)((scripts|ci)(\/|$)|(GNUmakefile|Makefile|justfile|Taskfile\.ya?ml)$)|\.(sh|bash|zsh)$/i,
+  /(^|\/)((scripts|ci)(\/|$)|(GNUmakefile|Makefile|justfile|Taskfile(\.dist)?\.ya?ml)$)|\.(sh|bash|zsh)$/i,
   /(^|\/)(node_modules|patches)(\/|$)/i,
   /(^|\/)supabase(\/|$)|\.sql$/i,
   /(^|\/)([^/]*-snapshots|__screenshots__|__image_snapshots__)\/.*\.(png|jpe?g|webp)$/i,
 ];
 
-/** Whether the held list matches a path: a change to it waits for the owner. */
+/**
+ * Whether the gate leaves a path to the owner: it is outside the code folders, or held inside them. A change to it
+ * waits for the owner.
+ */
 const held = (path: string) =>
+  !open.some((folder) => path.startsWith(folder)) ||
   path.split("/").some((part) => part.startsWith(".")) ||
   ALWAYS_HELD.test(path.slice(path.lastIndexOf("/") + 1)) ||
   COMMON.some((pattern) => pattern.test(path)) ||
@@ -90,58 +108,81 @@ const SETUP_NAMES = [
   "setupTests",
 ];
 
-// Places that hold nothing yet, so that every line of CODEOWNERS is shown to be needed.
-const OWNED = [
-  ".env.example",
-  "app/.hidden",
+const HOSTED = ["Dockerfile", "Containerfile"].flatMap((name) => [
+  name,
+  `web.${name}`,
+  `${name}.dev`,
+  `${name}-ci`,
+  `${name}_ci`,
+  `web.${name}.dev`,
+  `web.${name}-ci`,
+  `web.${name}_ci`,
+]);
+
+// Held names, each put inside a code folder, where only its own line keeps it the owner's. Places that hold nothing
+// yet, so that every line of CODEOWNERS is shown to be needed.
+const HELD_NAMES = [
+  ".hidden",
   ".claude/skills/a/b.md",
-  ...["CLAUDE", "AGENTS", "GEMINI", "DESIGN", "SKILL", "MASTER-SETUP", "RULES"].map((name) => `docs/${name}.md`),
+  ...["CLAUDE", "AGENTS", "GEMINI", "DESIGN", "SKILL", "MASTER-SETUP", "RULES"].flatMap((name) => [
+    `${name}.md`,
+    `${name}.local.md`,
+    `${name}.override.md`,
+  ]),
+  "CODEOWNERS",
   // Tool settings.
-  "app/x.config.ts",
+  "x.config.ts",
   "vite.config.mts",
   "vitest.config.cjs",
   "playwright.config.mjs",
   "eslint.config.js",
-  ...["js", "jsx", "mjs", "ts", "tsx"].flatMap((extension) => [
-    `app/middleware.${extension}`,
-    `proxy.${extension}`,
-  ]),
+  ...["js", "jsx", "mjs", "ts", "tsx"].flatMap((extension) =>
+    ["middleware", "proxy"].flatMap((name) => [`${name}.${extension}`, `${name}.page.${extension}`])
+  ),
   // Hosting.
-  "vercel.json",
+  ...["json", "toml", "js", "cjs", "mjs", "ts", "cts", "mts"].map((extension) => `vercel.${extension}`),
+  "now.json",
+  ...["json", "jsonc"].flatMap((extension) =>
+    ["", ".a", "-a", "_a"].map((suffix) => `microfrontends${suffix}.${extension}`)
+  ),
   "netlify.toml",
-  "Dockerfile",
-  "web.Dockerfile",
-  "Dockerfile.dev",
-  "Dockerfile-ci",
-  "Dockerfile_ci",
-  "web.Dockerfile.dev",
-  "web.Dockerfile-ci",
-  "web.Dockerfile_ci",
-  ...["", "docker-"].flatMap((prefix) =>
+  "_redirects",
+  "_headers",
+  ...HOSTED,
+  ...["", "docker-", "podman-"].flatMap((prefix) =>
     ["compose.yml", "compose.override.yaml", "compose-ci.yml", "compose_ci.yaml"].map((name) => `${prefix}${name}`)
   ),
   // What decides which commands the checks run, and what they install.
-  "app/package.json",
+  "package.json",
   "package.json5",
   "package.yaml",
   "kit.json",
   "tsconfig.build.json",
   "jsconfig.json",
   "pnpm-workspace.yaml",
+  "pnpm-workspace.yml",
   "pnpmfile.cjs",
   "pnpmfile.mjs",
+  "binding.gyp",
+  "common.gypi",
+  "vitest.workspace.ts",
+  "vitest.projects.json",
+  "cypress.json",
+  "cypress.env.json",
+  "bunfig.toml",
+  "deno.json",
+  "deno.jsonc",
   "pnpm-lock.branch.yaml",
-  "app/package-lock.json",
+  "package-lock.json",
   "npm-shrinkwrap.json",
   "yarn.lock",
   "bun.lock",
   "bun.lockb",
   "deno.lock",
   "mise.lock",
-  "skills-lock.json",
+  "mise.ci.lock",
   "mise.toml",
   "mise.local.toml",
-  "app/mise.ci.toml",
   "mise/config.toml",
   "mise-tasks/test",
   // What a check reports.
@@ -154,22 +195,31 @@ const OWNED = [
   "eslint.json",
   "eslint_ci.json",
   "eslintrc.json",
-  "vitest.workspace.ts",
   "app.tsbuildinfo",
-  "types/a.d.ts",
+  "a.d.ts",
   "a.d.mts",
   "a.d.cts",
   "a.d.css.ts",
   "a.d.css.mts",
   "a.d.css.cts",
   // Test setup and check scripts.
-  ...SETUP_NAMES.flatMap((name) => [`app/${name}.ts`, `app/${name}.mjs`]),
+  ...[
+    "setup",
+    "teardown",
+    "vitest.setup",
+    "e2e.teardown",
+    "global-setup",
+    "global-teardown",
+    "globalSetup",
+    "globalTeardown",
+    "setupTests",
+  ].flatMap((name) => [`${name}.ts`, `${name}.mjs`]),
   ...["test", "tests", "e2e", "cypress"].flatMap((folder) => [
     `${folder}/setup/a.spec.ts`,
     `${folder}/a/support/b.spec.ts`,
   ]),
   "scripts/check",
-  "app/ci/run.js",
+  "ci/run.js",
   "check.sh",
   "check.bash",
   "check.zsh",
@@ -177,22 +227,26 @@ const OWNED = [
   "Makefile",
   "justfile",
   "Taskfile.yml",
-  "app/node_modules/next/index.js",
+  "Taskfile.dist.yaml",
+  "node_modules/next/index.js",
   "patches/next.patch",
   // The database.
   "supabase/seed/a.csv",
   "seed.sql",
   // Image baselines.
   ...["a-snapshots", "__screenshots__", "__image_snapshots__"].flatMap((folder) =>
-    ["png", "jpg", "jpeg", "webp"].map((extension) => `app/${folder}/b/c.${extension}`)
+    ["png", "jpg", "jpeg", "webp"].map((extension) => `${folder}/b/c.${extension}`)
   ),
+];
+
+const OWNED = [
+  ...HELD_NAMES.map((name) => `app/${name}`),
   // `kept` in .kit/merge.json.
   "app/(auth-layout)/login/actions.js",
   ...["ts", "js"].map((extension) => `app/(dashboard-layout)/actions.${extension}`),
   "app/(dashboard-layout)/actions/index.ts",
   "utils/e2e/new.ts",
   "utils/globals/new.ts",
-  "tools/check/lint.mjs",
   "__mocks__/next.ts",
   "utils/__mocks__/a/b.ts",
   // Test folders.
@@ -207,29 +261,46 @@ const OWNED = [
   "tests/a.test.data/rows.json",
   "app/__tests__/a.test.data/rows.json",
   "app/__tests__/a.spec.ts-snapshots/home.txt",
+  // Outside the code folders everything is held, whatever it is called.
+  ".env.example",
+  "README.md",
+  "designs/README.md",
+  "designs/flows/CRE-9/table.empty.tsx",
+  "public/logo.svg",
+  "tools/check/lint.mjs",
+  "skills-lock.json",
+  "middleware.ts",
+  "new-folder/a.ts",
+  "application/page.tsx",
+  "src/app/page.tsx",
+  "docs/a.test.ts",
+  "docs/tests/a.test.ts",
+  "__tests__/a.spec.ts",
 ];
 
+// All in a code folder.
 const UNOWNED = [
   "app/page.tsx",
   "app/components/New/New.module.css",
   "app/actions.test.ts",
+  "app/skills-lock.json",
   "app/(dashboard-layout)/dashboard/actions.ts",
   "app/(main-layout)/profile/actions.ts",
   "app/api/export/route.ts",
   "utils/entries/entries.ts",
-  "utils/entries/__tests__/new.test.ts",
-  "app/x/__tests__/new.spec.tsx",
+  "types/user.ts",
   "tests/e2e/new.spec.ts",
   "tests/e2e/auth/new.spec.ts",
   "tests/new.test.ts",
-  "app/x/__tests__/new.test.ts",
-  "designs/flows/CRE-9/table.empty.tsx",
-  "public/logo.svg",
-  "README.md",
-  "types/user.ts",
+  // A test in a test folder, in every code folder and under both names.
+  ...["app", "utils", "types"].flatMap((code) =>
+    ["tests", "__tests__"].flatMap((folder) =>
+      ["test", "spec"].map((kind) => `${code}/x/${folder}/new.${kind}.ts`)
+    )
+  ),
 ];
 
-describe("APP-3: GitHub asks the owner to approve exactly what the held list matches", () => {
+describe("APP-3: GitHub asks the owner to approve exactly what the merge gate leaves to them", () => {
   it("names nobody but the owner", () => {
     expect(lines.filter((line) => line.owners.length > 0 && line.owners.join(" ") !== OWNER)).toEqual([]);
   });
@@ -239,7 +310,7 @@ describe("APP-3: GitHub asks the owner to approve exactly what the held list mat
     expect(files.filter((path) => held(path) && !owners(path).includes(OWNER))).toEqual([]);
   });
 
-  it("leaves every other file unowned, so that ordinary work can merge", () => {
+  it("leaves the rest of the code unowned, so that ordinary work can merge", () => {
     expect(files.filter((path) => !held(path) && owners(path).length > 0)).toEqual([]);
   });
 
