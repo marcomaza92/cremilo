@@ -32,7 +32,7 @@ export default function Field({ label, value, placeholder, suffix, choice = fals
       </div>
       {error && (
         <p className={styles.error}>
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={14} />
           {error}
         </p>
       )}
