@@ -25,12 +25,13 @@ const signsIn = (code: string) => SIGNS_IN.some((pattern) => pattern.test(code))
 const MIDDLEWARE = /(^|\/)(middleware|proxy)\.(js|jsx|mjs|ts|tsx)$/i;
 
 // Tracked files, and new ones that are about to be.
-const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
   cwd: root,
   encoding: "utf8",
 })
   .split("\0")
-  .filter((path) => /\.[cm]?[jt]sx?$/.test(path) && !/\.(test|spec)\./.test(path));
+  .filter(Boolean);
+const sources = tracked.filter((path) => /\.[cm]?[jt]sx?$/.test(path) && !/\.(test|spec)\./.test(path));
 
 function files(folder: string): string[] {
   return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
@@ -40,19 +41,18 @@ function files(folder: string): string[] {
 }
 
 describe("APP-2: only code merges by rule, and not what weakens a check or guards sign-in or data", () => {
-  it("lists the folders of app code and its tests, and no other", () => {
+  it("lists the folders of app code, its tests and the design mockups, and no other", () => {
     expect(Object.keys(settings).sort()).toEqual(["checks", "into", "kept", "open"]);
-    expect(settings.open).toEqual(["app/", "utils/", "types/", "tests/"]);
+    expect(settings.open).toEqual(["app/", "utils/", "types/", "tests/", "designs/"]);
   });
 
-  it.each(settings.open)("has code in %s", (folder) => {
-    expect(sources.some((path) => path.startsWith(folder))).toBe(true);
+  // A folder that is misspelled, or gone, would have none.
+  it.each(settings.open)("has files in %s", (folder) => {
+    expect(tracked.some((path) => path.startsWith(folder))).toBe(true);
   });
 
   it.each([
-    // Designs and their instructions for agents, documents, and the checks' own scripts.
-    "designs/flows/CRE-9/table.empty.tsx",
-    "designs/README.md",
+    // Documents and the checks' own scripts.
     "README.md",
     "tools/new-check.mjs",
     "public/logo.svg",
@@ -75,6 +75,13 @@ describe("APP-2: only code merges by rule, and not what weakens a check or guard
   );
 
   it.each([
+    // The layout rules for designs, whatever their case.
+    "designs/README.md",
+    "designs/readme.md",
+    // What is held by name or folder is held among the designs too.
+    "designs/flows/CRE-9/tests/helper.ts",
+    "designs/__mocks__/next.ts",
+    "designs/flows/CRE-9/types.d.ts",
     // Signing out, under every name an import of it would resolve to.
     ...["ts", "tsx", "js", "jsx", "mjs"].map((extension) => `app/(dashboard-layout)/actions.${extension}`),
     "app/(dashboard-layout)/actions/index.ts",
@@ -122,6 +129,11 @@ describe("APP-2: only code merges by rule, and not what weakens a check or guard
     "app/(dashboard-layout)/config/__tests__/failures.test.tsx",
     "tests/e2e/smoke.spec.ts",
     "types/database.ts",
+    "designs/flows/CRE-9/table.empty.tsx",
+    "designs/design-system/CRE-9/Button.module.css",
+    "designs/cremilo.pen",
+    // Only the README at the top of designs/ is the layout rules.
+    "designs/flows/README.md",
   ])("lets %s merge by rule", (path) => {
     expect([inCode(path), kept(path)]).toEqual([true, false]);
   });
