@@ -53,10 +53,6 @@
   border-color: var(--color-error);
 }
 
-.alert svg {
-  color: var(--color-error);
-}
-
 .summary {
   flex-direction: column;
   margin-bottom: 16px;
@@ -125,10 +121,11 @@
 .error {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  min-height: 16px;
   margin-bottom: 9px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-primary);
 }
 
