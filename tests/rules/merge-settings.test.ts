@@ -47,6 +47,21 @@ describe("APP-2: what weakens a check, or guards sign-in or data, waits for the 
     // Declarations can loosen what tsc accepts.
     "types/react-actions.d.ts",
     "globals.d.mts",
+    // What can switch every check off.
+    "pnpm-workspace.yaml",
+    "pnpmfile.cjs",
+    "mise.local.toml",
+    "mise.ci.toml",
+    "mise/config.toml",
+    "mise-tasks/test",
+    "stryker.conf.json",
+    ".stryker.conf.mjs",
+    "eslint-suppressions.json",
+    "vitest.workspace.ts",
+    "skills-lock.json",
+    // Inside a folder named like a test, such as a snapshot folder.
+    "tests/e2e/smoke.spec.ts-snapshots/home.aria.yml",
+    "app/__tests__/a.test.data/rows.json",
   ])("keeps %s", (path) => {
     expect(kept(path)).toBe(true);
   });
