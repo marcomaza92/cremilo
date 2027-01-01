@@ -113,8 +113,8 @@
 }
 
 .table__row--pagado {
-  background: #f0fff4;
-  border-left: 4px solid #2d6a4f;
+  background: var(--color-success-container);
+  border-left: 4px solid var(--color-success);
 }
 
 .table__row--pendiente {
@@ -220,9 +220,9 @@
 }
 
 .badge--pagado {
-  background: #2d6a4f;
-  color: var(--color-on-primary);
-  border-color: #2d6a4f;
+  background: var(--color-success);
+  color: var(--color-on-success);
+  border-color: var(--color-success);
 }
 
 /* ── Kebab menu ─────────────────────────────────────────────── */

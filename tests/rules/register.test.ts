@@ -40,16 +40,6 @@ const rows = read("RULES.md")
     return { id, level, name, file };
   });
 
-/** The declarations excused until there is a token for them. A new one needs adding here as well. */
-const AWAITING_OWNER = {
-  "app/components/DataTable/DataTable.module.css": [
-    ".table__row--pagado { background: #f0fff4 }",
-    ".table__row--pagado { border-left: 4px solid #2d6a4f }",
-    ".badge--pagado { background: #2d6a4f }",
-    ".badge--pagado { border-color: #2d6a4f }",
-  ],
-};
-
 // Tools write these at the root. A folder of the same name further down is source like any other.
 const GENERATED = ["coverage", "reports", "playwright-report", "test-results"];
 
@@ -88,7 +78,6 @@ function lintSettings(file: string, rule: string) {
 const OPTIONS: Record<string, unknown[]> = {
   // On but forbidding nothing would hold nothing.
   "react/forbid-dom-props": [{ forbid: ["style"] }],
-  "cremilo/design-tokens": [{ awaitingOwner: AWAITING_OWNER }],
 };
 
 /** How each config file says that a lint rule is on. */
@@ -210,8 +199,7 @@ describe("the design rules", () => {
     const { results } = await stylelint.lint({ code, codeFilename: join(root, path), cwd: root });
     return results
       .flatMap((result) => result.warnings)
-      .filter((warning) => warning.severity === "error" && !warning.text.includes("awaitingOwner"))
-      .length;
+      .filter((warning) => warning.severity === "error").length;
   }
 
   it("are applied to every style sheet", async () => {

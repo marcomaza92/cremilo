@@ -11,18 +11,6 @@
     "test-results/**"
   ],
   "rules": {
-    "cremilo/design-tokens": [
-      true,
-      {
-        "awaitingOwner": {
-          "app/components/DataTable/DataTable.module.css": [
-            ".table__row--pagado { background: #f0fff4 }",
-            ".table__row--pagado { border-left: 4px solid #2d6a4f }",
-            ".badge--pagado { background: #2d6a4f }",
-            ".badge--pagado { border-color: #2d6a4f }"
-          ]
-        }
-      }
-    ]
+    "cremilo/design-tokens": true
   }
 }
