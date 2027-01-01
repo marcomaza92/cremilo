@@ -1,6 +1,7 @@
 # The files only the owner can approve: the held list of the merge gate and `kept` in .kit/merge.json.
 # Branch protection on staging requires their approval for these. Everything else has no owner, on purpose.
-# tests/rules/codeowners.test.ts (APP-3) holds this file to that list. The last matching line wins.
+# tests/rules/codeowners.test.ts (APP-3) holds this file to that list. The last matching line wins, and a
+# pattern that matches a folder takes everything in it.
 
 # Test folders: helpers, setup and fixtures are held, the tests themselves are not.
 tests/ @marcomaza92
@@ -10,11 +11,16 @@ __tests__/ @marcomaza92
 **/__tests__/**/*.test.*
 **/__tests__/**/*.spec.*
 
+# A folder named like a test, such as a snapshot folder, is no test: what is in it stays held.
+**/tests/**/*.test.*/ @marcomaza92
+**/tests/**/*.spec.*/ @marcomaza92
+**/__tests__/**/*.test.*/ @marcomaza92
+**/__tests__/**/*.spec.*/ @marcomaza92
+
 # Everything below is held, wherever the lines above left it.
 
 # Dot files and folders.
 .* @marcomaza92
-.*/ @marcomaza92
 
 # Rules, agent instructions and the design spec.
 CLAUDE.md @marcomaza92
@@ -25,35 +31,143 @@ SKILL.md @marcomaza92
 MASTER-SETUP.md @marcomaza92
 RULES.md @marcomaza92
 
-# Tool settings, dependencies and request middleware.
+# Tool settings and request middleware, under every name Next.js runs.
 *.config.* @marcomaza92
+middleware.js @marcomaza92
+middleware.jsx @marcomaza92
+middleware.mjs @marcomaza92
 middleware.ts @marcomaza92
+middleware.tsx @marcomaza92
+proxy.js @marcomaza92
+proxy.jsx @marcomaza92
+proxy.mjs @marcomaza92
+proxy.ts @marcomaza92
+proxy.tsx @marcomaza92
+
+# Hosting.
+vercel.json @marcomaza92
+netlify.toml @marcomaza92
+Dockerfile @marcomaza92
+*.Dockerfile @marcomaza92
+Dockerfile.* @marcomaza92
+Dockerfile-* @marcomaza92
+Dockerfile_* @marcomaza92
+*.Dockerfile.* @marcomaza92
+*.Dockerfile-* @marcomaza92
+*.Dockerfile_* @marcomaza92
+compose.y*ml @marcomaza92
+compose.*.y*ml @marcomaza92
+compose-*.y*ml @marcomaza92
+compose_*.y*ml @marcomaza92
+docker-compose.y*ml @marcomaza92
+docker-compose.*.y*ml @marcomaza92
+docker-compose-*.y*ml @marcomaza92
+docker-compose_*.y*ml @marcomaza92
+
+# What decides which commands the checks run, and what they install.
 package.json @marcomaza92
-package-lock.json @marcomaza92
-npm-shrinkwrap.json @marcomaza92
-pnpm-lock.yaml @marcomaza92
-skills-lock.json @marcomaza92
-*.lock @marcomaza92
-*.lockb @marcomaza92
-mise.toml @marcomaza92
+package.json5 @marcomaza92
+package.yaml @marcomaza92
 kit.json @marcomaza92
 tsconfig*.json @marcomaza92
+jsconfig*.json @marcomaza92
+pnpm-workspace.yaml @marcomaza92
+pnpmfile.cjs @marcomaza92
+pnpmfile.mjs @marcomaza92
+pnpm-lock*.yaml @marcomaza92
+package-lock.json @marcomaza92
+npm-shrinkwrap.json @marcomaza92
+yarn.lock @marcomaza92
+bun.lock @marcomaza92
+bun.lockb @marcomaza92
+deno.lock @marcomaza92
+mise.lock @marcomaza92
+skills-lock.json @marcomaza92
+mise*.toml @marcomaza92
+mise @marcomaza92
+mise-tasks @marcomaza92
+node_modules @marcomaza92
+patches @marcomaza92
+
+# What a check reports.
+stryker.* @marcomaza92
+stryker-* @marcomaza92
+stryker_* @marcomaza92
+strykerrc* @marcomaza92
+eslint.* @marcomaza92
+eslint-* @marcomaza92
+eslint_* @marcomaza92
+eslintrc* @marcomaza92
+vitest.workspace.* @marcomaza92
+*.tsbuildinfo @marcomaza92
+*.d.ts @marcomaza92
+*.d.mts @marcomaza92
+*.d.cts @marcomaza92
+*.d.*.ts @marcomaza92
+*.d.*.mts @marcomaza92
+*.d.*.cts @marcomaza92
+
+# Test setup and check scripts. Setup files by their usual names: APP-3 fails on any other one.
+setup.*ts @marcomaza92
+setup.*js @marcomaza92
+teardown.*ts @marcomaza92
+teardown.*js @marcomaza92
+*.setup.*ts @marcomaza92
+*.setup.*js @marcomaza92
+*.teardown.*ts @marcomaza92
+*.teardown.*js @marcomaza92
+global-setup.*ts @marcomaza92
+global-setup.*js @marcomaza92
+global-teardown.*ts @marcomaza92
+global-teardown.*js @marcomaza92
+globalSetup.*ts @marcomaza92
+globalSetup.*js @marcomaza92
+globalTeardown.*ts @marcomaza92
+globalTeardown.*js @marcomaza92
+setupTests.*ts @marcomaza92
+setupTests.*js @marcomaza92
+**/test/**/setup @marcomaza92
+**/test/**/support @marcomaza92
+**/tests/**/setup @marcomaza92
+**/tests/**/support @marcomaza92
+**/e2e/**/setup @marcomaza92
+**/e2e/**/support @marcomaza92
+**/cypress/**/setup @marcomaza92
+**/cypress/**/support @marcomaza92
+scripts @marcomaza92
+ci @marcomaza92
+*.sh @marcomaza92
+*.bash @marcomaza92
+*.zsh @marcomaza92
+GNUmakefile @marcomaza92
+Makefile @marcomaza92
+justfile @marcomaza92
+Taskfile.y*ml @marcomaza92
 
 # The database.
-/supabase/ @marcomaza92
+supabase @marcomaza92
 *.sql @marcomaza92
+
+# Image baselines.
+**/*-snapshots/**/*.png @marcomaza92
+**/*-snapshots/**/*.jpg @marcomaza92
+**/*-snapshots/**/*.jpeg @marcomaza92
+**/*-snapshots/**/*.webp @marcomaza92
+**/__screenshots__/**/*.png @marcomaza92
+**/__screenshots__/**/*.jpg @marcomaza92
+**/__screenshots__/**/*.jpeg @marcomaza92
+**/__screenshots__/**/*.webp @marcomaza92
+**/__image_snapshots__/**/*.png @marcomaza92
+**/__image_snapshots__/**/*.jpg @marcomaza92
+**/__image_snapshots__/**/*.jpeg @marcomaza92
+**/__image_snapshots__/**/*.webp @marcomaza92
 
 # `kept` in .kit/merge.json.
 /app/(auth-layout)/ @marcomaza92
 /app/**/actions.ts @marcomaza92
 /app/**/route.ts @marcomaza92
-/utils/supabase/ @marcomaza92
 /utils/e2e/ @marcomaza92
 /utils/globals/ @marcomaza92
 /tests/rules/ @marcomaza92
 /tools/ @marcomaza92
-/scripts/ @marcomaza92
 __mocks__/ @marcomaza92
-*.d.ts @marcomaza92
-*.d.mts @marcomaza92
-*.d.cts @marcomaza92

@@ -8,7 +8,13 @@
     "^tests/rules/",
     "^(tools|scripts)/",
     "(^|/)(tests|__tests__)/(.*/)?(?![^/]*\\.(test|spec)\\.)[^/]+$",
+    "(^|/)(tests|__tests__)/(.*/)?[^/]*\\.(test|spec)\\.[^/]*/",
     "(^|/)__mocks__/",
-    "\\.d\\.[cm]?ts$"
+    "\\.d\\.[cm]?ts$",
+    "(^|/)(pnpm-workspace\\.yaml|pnpmfile\\.[cm]js)$",
+    "(^|/)(mise[^/]*\\.toml$|mise(-tasks)?(/|$))",
+    "(^|/)\\.?(stryker|eslint)([._-]|rc)",
+    "(^|/)vitest\\.workspace\\.",
+    "^skills-lock\\.json$"
   ]
 }
