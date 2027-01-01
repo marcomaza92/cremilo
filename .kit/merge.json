@@ -1,7 +1,7 @@
 {
   "into": "staging",
   "checks": ["lint-and-build", "e2e", "mutation", "naming"],
-  "open": ["app/", "utils/", "types/", "tests/"],
+  "open": ["app/", "utils/", "types/", "tests/", "designs/"],
   "kept": [
     "^app/\\(auth-layout\\)/",
     "^app/\\(dashboard-layout\\)/actions[./]",
@@ -16,6 +16,7 @@
     "(^|/)(mise[^/]*\\.toml$|mise(-tasks)?(/|$))",
     "(^|/)\\.?(stryker|eslint)([._-]|rc)",
     "(^|/)vitest\\.workspace\\.",
-    "^skills-lock\\.json$"
+    "^skills-lock\\.json$",
+    "^designs/README\\.md$"
   ]
 }
