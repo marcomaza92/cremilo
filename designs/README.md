@@ -17,8 +17,8 @@ designs/
 ```
 
 - A ticket folder is named by its ticket ID, such as `CRE-71`, and has no folders inside it.
-- A mockup is `<screen>.<state>.tsx` in kebab case, such as `rate-form.saving.tsx`. In `design-system/`,
-  a component may also be `PascalCase.tsx`.
+- A mockup is `<screen>.<state>.tsx` in kebab case, such as `rate-form.saving.tsx`. A state is not `test` or
+  `spec`, which would make it a test file. In `design-system/`, a component may also be `PascalCase.tsx`.
 - Styles are CSS Modules (`.module.css`). Nothing else goes in a ticket folder.
 
 ## Rules for a mockup
