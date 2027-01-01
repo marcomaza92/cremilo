@@ -14,6 +14,8 @@ const UPDATED = "30/12/2026";
 
 interface Props {
   view?: "list" | "empty" | "loading";
+  /** The names to list, when not all of them. */
+  only?: string[];
   /** A dialog over the screen. */
   children?: ReactNode;
 }
@@ -39,10 +41,11 @@ const RowActions = ({ name }: { name: string }) => (
 );
 
 /** Config > Tasas: a table from 820px up, cards on a phone. */
-export default function Rates({ view = "list", children }: Props) {
+export default function Rates({ view = "list", only, children }: Props) {
+  const rates = only ? RATES.filter((rate) => only.includes(rate.name)) : RATES;
   return (
     <AppShell>
-      <table className={`${styles.table} ${view === "list" ? styles.filled : styles.bare}`}>
+      <table className={`${styles.table} ${view === "list" ? styles.filled : ""}`}>
         <thead>
           <tr className={styles.head}>
             <th>Nombre</th>
@@ -53,7 +56,7 @@ export default function Rates({ view = "list", children }: Props) {
         </thead>
         <tbody>
           {view === "list" &&
-            RATES.map((rate) => (
+            rates.map((rate) => (
               <tr key={rate.name} className={styles.row}>
                 <td className={styles.name}>{rate.name}</td>
                 <td className={styles.value}>{rate.value ?? <Unset />}</td>
