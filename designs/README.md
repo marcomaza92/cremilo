@@ -2,7 +2,18 @@
 
 New screens are drawn in code, organised like the Pen.dev file. `cremilo.pen` stays as the reference.
 
-**Drawing has not started.** Penpot is still being evaluated, so there are no mockups here yet.
+The first set is the rate screens (CRE-71): 14 states, redrawn from the Pen.dev originals.
+
+## Screenshots
+
+```
+pnpm designs:shots
+```
+
+Playwright opens every mockup under `flows/` at 320, 820 and 1440px and writes
+`reports/designs/<TICKET>/<screen>.<state>.<width>.png`, which git ignores. A run fails if a page logs an error,
+the fonts do not load, the page scrolls sideways or a dialog does not fit. The preview app is in
+`tools/design-preview/`. CI does not run this yet.
 
 ## Layout
 

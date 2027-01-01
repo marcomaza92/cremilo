@@ -1,0 +1,10 @@
+/* next/font sets these two in the app. */
+:root {
+  --font-headline: "Bebas Neue";
+  --font-body-var: "Space Grotesk";
+}
+
+/* Pen.dev draws text without the font smoothing that makes it heavier on a Mac. */
+body {
+  -webkit-font-smoothing: antialiased;
+}

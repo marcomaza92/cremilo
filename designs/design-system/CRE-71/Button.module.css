@@ -1,0 +1,28 @@
+.button {
+  height: 48px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--color-on-surface);
+  background: var(--color-surface-container-lowest);
+  border: 2px solid var(--color-brand-black);
+}
+
+.primary {
+  padding: 0 13px;
+  color: var(--color-on-primary);
+  background: var(--color-brand-red);
+  border-width: var(--border-width);
+  box-shadow: var(--shadow);
+}
+
+.icon {
+  width: 48px;
+  padding: 0;
+}
