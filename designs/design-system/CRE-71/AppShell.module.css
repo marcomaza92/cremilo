@@ -1,0 +1,150 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+  line-height: 1.2;
+  color: var(--color-on-surface);
+  background: var(--color-surface);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  height: 190px;
+  padding-top: 17px;
+  color: var(--color-on-primary);
+  background: var(--color-brand-red);
+  border-bottom: var(--border-width) solid var(--color-brand-black);
+}
+
+.brand {
+  padding: 0 20px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  text-transform: uppercase;
+}
+
+.links {
+  display: flex;
+  margin: 15px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 20px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.links li:first-child {
+  width: 108px;
+}
+
+.links .active {
+  width: 89px;
+}
+
+.active {
+  color: var(--color-primary);
+  background: var(--color-surface-container-lowest);
+  padding-bottom: 0;
+  border-bottom: 6px solid var(--color-brand-yellow);
+}
+
+.logout {
+  margin: 12px 20px 0;
+  height: 48px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: inherit;
+  background: transparent;
+  border: var(--border-width) solid var(--color-brand-black);
+}
+
+.main {
+  padding: 24px 20px;
+}
+
+.title,
+.section {
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.title {
+  font-size: 40px;
+}
+
+.section {
+  margin: 33px 0 15px;
+  font-size: 24px;
+}
+
+@media (min-width: 820px) {
+  .shell {
+    flex-direction: row;
+    min-height: 100vh;
+  }
+
+  .nav {
+    flex: none;
+    width: 240px;
+    height: auto;
+    padding: 32px 0 24px;
+    border-bottom: 0;
+    border-right: var(--border-width) solid var(--color-brand-black);
+  }
+
+  .brand {
+    padding: 0 24px;
+  }
+
+  .links {
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 32px;
+  }
+
+  .link {
+    padding: 0 24px;
+  }
+
+  .links li:first-child,
+  .links .active {
+    width: auto;
+  }
+
+  .active {
+    margin-right: calc(-1 * var(--border-width));
+    padding: 0 18px;
+    border-bottom: 0;
+    border-left: 6px solid var(--color-brand-yellow);
+  }
+
+  .logout {
+    margin: auto 24px 0;
+  }
+
+  .main {
+    flex: 1;
+    padding: 73px 64px 0;
+  }
+
+  .section {
+    margin: 32px 0 15px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .main {
+    padding-inline: 144px;
+  }
+}

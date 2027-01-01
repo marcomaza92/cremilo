@@ -9,7 +9,8 @@
     "lint": "eslint . --ext .js,.jsx,.mjs,.ts,.tsx && stylelint \"**/*.css\" && tsc --noEmit",
     "test:e2e": "playwright test",
     "test": "vitest run",
-    "mutation": "stryker run"
+    "mutation": "stryker run",
+    "designs:shots": "playwright test -c tools/design-preview/playwright.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
@@ -36,6 +37,7 @@
     "jsdom": "^31.3.0",
     "stylelint": "^18.3.0",
     "typescript": "^5",
+    "vite": "8.0.16",
     "vitest": "^4.1.9"
   },
   "engines": {
