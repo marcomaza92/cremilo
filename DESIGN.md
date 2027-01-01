@@ -68,6 +68,9 @@ colors:
   on-error: '#ffffff'
   error-container: '#ffdad6'
   on-error-container: '#93000a'
+  success: '#2d6a4f'
+  on-success: '#ffffff'
+  success-container: '#f0fff4'
   background: '#fcf9f8'
   on-background: '#1c1b1b'
   # Brand override colors (used for high-contrast UI)
@@ -130,12 +133,13 @@ The target audience consists of financially conscious individuals who value tran
 
 ### Colors
 
-The palette is strictly limited to the primary colors of the De Stijl movement, set against a stark white background and anchored by heavy black strokes.
+The palette is strictly limited to the primary colors of the De Stijl movement, set against a stark white background and anchored by heavy black strokes. The one exception is a success green, reserved for the paid state.
 
 - **Primary Red (#D62828)**: urgent financial alerts, negative balances, primary call-to-action surfaces.
 - **Accent Blue (#0047BB)**: growth indicators, interactive elements, focused states.
 - **Accent Yellow (#F5C400)**: structural accents, secondary highlights, signature top border on cards.
 - **Neutral Black (#111111)**: the "ink" of the system — all borders, shadows, high-contrast text.
+- **Success Green (#2D6A4F)**: the paid state only — the Pagado badge and the left border of a paid row, over a pale green (#F0FFF4) row background.
 
 ### Typography
 
