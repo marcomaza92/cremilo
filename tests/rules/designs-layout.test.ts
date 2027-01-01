@@ -22,7 +22,8 @@ vi.setConfig({ testTimeout: 60_000 });
 const SECTIONS = ["design-system", "flows"];
 const TICKET = /^[A-Z][A-Z0-9]*-[0-9]+$/;
 const KEBAB = "[a-z0-9]+(-[a-z0-9]+)*";
-const MOCKUP = new RegExp(`^${KEBAB}\\.${KEBAB}\\.tsx$`);
+// Not `test` or `spec` as a state: vitest would run the mockup as a test.
+const MOCKUP = new RegExp(`^${KEBAB}\\.(?!(test|spec)\\.tsx$)${KEBAB}\\.tsx$`);
 const COMPONENT = /^[A-Z][A-Za-z0-9]*\.tsx$/;
 const STYLES = /^[^.].*\.module\.css$/;
 
@@ -101,6 +102,10 @@ describe("APP-1: designs/ is organised like the Pen.dev file", () => {
     ["flows/CRE-9/RateForm.saving.tsx", "flows/CRE-9/RateForm.saving.tsx"],
     ["flows/CRE-9/rate_form.saving.tsx", "flows/CRE-9/rate_form.saving.tsx"],
     ["flows/CRE-9/table.empty.test.tsx", "flows/CRE-9/table.empty.test.tsx"],
+    // vitest would run these as tests.
+    ["flows/CRE-9/table.test.tsx", "flows/CRE-9/table.test.tsx"],
+    ["flows/CRE-9/table.spec.tsx", "flows/CRE-9/table.spec.tsx"],
+    ["design-system/CRE-9/data-table.test.tsx", "design-system/CRE-9/data-table.test.tsx"],
     ["design-system/CRE-9/data-table.tsx", "design-system/CRE-9/data-table.tsx"],
     ["flows/CRE-9/table.css", "flows/CRE-9/table.css"],
     ["flows/CRE-9/table.empty.ts", "flows/CRE-9/table.empty.ts"],
