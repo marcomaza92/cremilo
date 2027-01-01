@@ -261,11 +261,19 @@ const OWNED = [
   "tests/a.test.data/rows.json",
   "app/__tests__/a.test.data/rows.json",
   "app/__tests__/a.spec.ts-snapshots/home.txt",
+  // The layout rules, and what is held among the designs as anywhere else.
+  "designs/README.md",
+  "designs/.hidden",
+  "designs/flows/CRE-9/DESIGN.md",
+  "designs/x.config.ts",
+  "designs/flows/CRE-9/tests/helper.ts",
+  // A mockup whose state is named like a setup file is held as one.
+  ...["setup", "teardown"].flatMap((state) =>
+    ["tsx", "jsx"].map((extension) => `designs/flows/CRE-9/table.${state}.${extension}`)
+  ),
   // Outside the code folders everything is held, whatever it is called.
   ".env.example",
   "README.md",
-  "designs/README.md",
-  "designs/flows/CRE-9/table.empty.tsx",
   "public/logo.svg",
   "tools/check/lint.mjs",
   "skills-lock.json",
@@ -289,11 +297,15 @@ const UNOWNED = [
   "app/api/export/route.ts",
   "utils/entries/entries.ts",
   "types/user.ts",
+  "designs/flows/CRE-9/table.empty.tsx",
+  "designs/design-system/CRE-9/Button.module.css",
+  "designs/cremilo.pen",
+  "designs/flows/README.md",
   "tests/e2e/new.spec.ts",
   "tests/e2e/auth/new.spec.ts",
   "tests/new.test.ts",
   // A test in a test folder, in every code folder and under both names.
-  ...["app", "utils", "types"].flatMap((code) =>
+  ...["app", "utils", "types", "designs"].flatMap((code) =>
     ["tests", "__tests__"].flatMap((folder) =>
       ["test", "spec"].map((kind) => `${code}/x/${folder}/new.${kind}.ts`)
     )
