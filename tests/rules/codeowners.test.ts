@@ -67,8 +67,8 @@ const lines = read(".github/CODEOWNERS")
   });
 
 /** As GitHub does: the last line that matches decides, and one with no owner leaves the file unowned. */
-const owners = (path: string, from = lines) =>
-  from.filter(({ pattern }) => pattern.test(path)).at(-1)?.owners ?? [];
+const owners = (path: string) =>
+  lines.filter(({ pattern }) => pattern.test(path)).at(-1)?.owners ?? [];
 
 // Tracked files, and new ones that are about to be.
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
@@ -188,8 +188,8 @@ const OWNED = [
   ),
   // `kept` in .kit/merge.json.
   "app/(auth-layout)/login/actions.js",
-  "app/api/export/route.ts",
-  "app/actions.ts",
+  ...["ts", "js"].map((extension) => `app/(dashboard-layout)/actions.${extension}`),
+  "app/(dashboard-layout)/actions/index.ts",
   "utils/e2e/new.ts",
   "utils/globals/new.ts",
   "tools/check/lint.mjs",
@@ -213,6 +213,9 @@ const UNOWNED = [
   "app/page.tsx",
   "app/components/New/New.module.css",
   "app/actions.test.ts",
+  "app/(dashboard-layout)/dashboard/actions.ts",
+  "app/(main-layout)/profile/actions.ts",
+  "app/api/export/route.ts",
   "utils/entries/entries.ts",
   "utils/entries/__tests__/new.test.ts",
   "app/x/__tests__/new.spec.tsx",
@@ -252,11 +255,14 @@ describe("APP-3: GitHub asks the owner to approve exactly what the held list mat
 
   // With each line needed by some path above, taking any line out fails a test.
   it("has no line that could be taken out unnoticed", () => {
-    const unneeded = lines.filter((line) => {
-      const without = lines.filter((other) => other !== line);
-      return [...OWNED, ...UNOWNED].every((path) => owners(path, without).join() === owners(path).join());
-    });
-    expect(unneeded.map(({ line }) => line)).toEqual([]);
+    const needed = new Set(
+      [...OWNED, ...UNOWNED].flatMap((path) => {
+        const [before, last] = [undefined, ...lines.filter(({ pattern }) => pattern.test(path))].slice(-2);
+        // Without the last match, the one before decides. The line is needed where that changes the owner.
+        return last && (before?.owners ?? []).join() !== last.owners.join() ? [last] : [];
+      })
+    );
+    expect(lines.filter((line) => !needed.has(line)).map(({ line }) => line)).toEqual([]);
   });
 
   it.each([

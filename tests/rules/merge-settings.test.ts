@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +10,25 @@ const settings: Record<string, unknown> & { kept: string[] } = JSON.parse(
 );
 // Case is ignored, as the gate does.
 const kept = (path: string) => settings.kept.some((pattern) => new RegExp(pattern, "i").test(path));
+
+/** A call that signs someone in or out, or code that sets up or writes a session. Only reading the user is neither. */
+const SIGNS_IN = [
+  /\.auth\s*\??\.\s*(?!getUser\b)[a-z]/i,
+  /\bcreateServerClient\b/,
+  /\bcookies\b[^;]*from\s*["']next\/headers["']/,
+  /\.cookies\s*\.\s*(set|delete)\b/,
+];
+const signsIn = (code: string) => SIGNS_IN.some((pattern) => pattern.test(code));
+/** The gate holds request middleware in every repository, whatever `kept` says. */
+const MIDDLEWARE = /(^|\/)(middleware|proxy)\.(js|jsx|mjs|ts|tsx)$/i;
+
+// Tracked files, and new ones that are about to be.
+const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+  cwd: root,
+  encoding: "utf8",
+})
+  .split("\0")
+  .filter((path) => /\.[cm]?[jt]sx?$/.test(path) && !/\.(test|spec)\./.test(path));
 
 function files(folder: string): string[] {
   return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
@@ -30,10 +50,9 @@ describe("APP-2: what weakens a check, or guards sign-in or data, waits for the 
   );
 
   it.each([
-    "app/(dashboard-layout)/actions.ts",
-    "app/(dashboard-layout)/dashboard/actions.ts",
-    "app/(main-layout)/profile/actions.ts",
-    "app/api/export/route.ts",
+    // Signing out, under every name an import of it would resolve to.
+    ...["ts", "tsx", "js", "jsx", "mjs"].map((extension) => `app/(dashboard-layout)/actions.${extension}`),
+    "app/(dashboard-layout)/actions/index.ts",
     "utils/globals/middleware.ts",
     // Lint plugins and check scripts.
     "tools/stylelint-design-tokens.mjs",
@@ -67,6 +86,10 @@ describe("APP-2: what weakens a check, or guards sign-in or data, waits for the 
   });
 
   it.each([
+    // Server code that signs nobody in or out.
+    "app/(dashboard-layout)/dashboard/actions.ts",
+    "app/(main-layout)/profile/actions.ts",
+    "app/api/export/route.ts",
     "app/(dashboard-layout)/dashboard/page.tsx",
     "app/components/DataTable/DataTable.tsx",
     "utils/entries/entries.ts",
@@ -79,5 +102,37 @@ describe("APP-2: what weakens a check, or guards sign-in or data, waits for the 
     "README.md",
   ])("lets %s merge by rule", (path) => {
     expect(kept(path)).toBe(false);
+  });
+});
+
+describe("APP-2: server code that signs in, or handles a session, is held under any name", () => {
+  it.each([
+    "await supabase.auth.signInWithPassword({ email, password });",
+    "await supabase.auth.signUp({ email, password });",
+    "await supabase.auth.signOut();",
+    "await supabase.auth\n  .verifyOtp({ type, token_hash });",
+    "await supabase.auth?.exchangeCodeForSession(code);",
+    "await db.auth.admin.deleteUser(id);",
+    "const client = createServerClient(url, key, options);",
+    'import { cookies } from "next/headers";',
+    'response.cookies.set("session", token);',
+  ])("sees it in `%s`", (code) => {
+    expect(signsIn(code)).toBe(true);
+  });
+
+  it.each([
+    "const { data } = await supabase.auth.getUser();",
+    "const { data: auth } = await db.auth.getUser();\nreturn auth.user.id;",
+    'await db.from("transactions").insert(record);',
+    'import { headers } from "next/headers";',
+  ])("does not see it in `%s`", (code) => {
+    expect(signsIn(code)).toBe(false);
+  });
+
+  it("finds it only in held files", () => {
+    const found = sources.filter((path) => signsIn(readFileSync(join(root, path), "utf8")));
+    expect(found).toContain("app/(auth-layout)/login/actions.ts");
+    expect(found).toContain("app/(dashboard-layout)/actions.ts");
+    expect(found.filter((path) => !kept(path) && !MIDDLEWARE.test(path))).toEqual([]);
   });
 });

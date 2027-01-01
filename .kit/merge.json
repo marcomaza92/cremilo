@@ -3,7 +3,7 @@
   "checks": ["lint-and-build", "e2e", "mutation", "naming"],
   "kept": [
     "^app/\\(auth-layout\\)/",
-    "^app/(.*/)?(actions|route)\\.ts$",
+    "^app/\\(dashboard-layout\\)/actions[./]",
     "^utils/(supabase|e2e|globals)/",
     "^tests/rules/",
     "^(tools|scripts)/",

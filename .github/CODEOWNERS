@@ -162,10 +162,10 @@ supabase @marcomaza92
 **/__image_snapshots__/**/*.jpeg @marcomaza92
 **/__image_snapshots__/**/*.webp @marcomaza92
 
-# `kept` in .kit/merge.json.
+# `kept` in .kit/merge.json. The first three hold sign-in code; utils/supabase is held with the database.
 /app/(auth-layout)/ @marcomaza92
-/app/**/actions.ts @marcomaza92
-/app/**/route.ts @marcomaza92
+/app/(dashboard-layout)/actions.* @marcomaza92
+/app/(dashboard-layout)/actions/ @marcomaza92
 /utils/e2e/ @marcomaza92
 /utils/globals/ @marcomaza92
 /tests/rules/ @marcomaza92
