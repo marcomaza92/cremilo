@@ -31,12 +31,24 @@ for (const screen of screens) {
       expect(fonts).toEqual(expect.arrayContaining(["Bebas Neue", "Space Grotesk"]));
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "no sideways scrolling").toBeLessThanOrEqual(width);
 
+      // DESIGN.md rubric 9: nothing to press or type in is under 48px either way.
+      const small = await page.locator("button, input, select, textarea, a[href]").evaluateAll((controls) =>
+        controls.flatMap((control) => {
+          const { width: w, height: h } = control.getBoundingClientRect();
+          const name = control.getAttribute("aria-label") ?? (control.textContent?.trim() || control.tagName);
+          return w > 0 && (w < 48 || h < 48) ? [`${name}: ${Math.round(w)}x${Math.round(h)}`] : [];
+        }),
+      );
+      expect(small, "controls under 48px").toEqual([]);
+
       // A dialog covers the window; anything else is shot at its full length.
       const dialog = page.getByRole("dialog");
       const open = (await dialog.count()) > 0;
       if (open) {
         const box = await dialog.boundingBox();
-        expect(box && box.y >= 0 && box.y + box.height <= height, "the dialog fits the window").toBe(true);
+        // The side margin also catches a dialog the browser has squeezed to the full width.
+        const fits = box && box.x >= 8 && box.x + box.width <= width - 8 && box.y >= 0 && box.y + box.height <= height;
+        expect(fits, "the dialog fits the window").toBe(true);
       } else if (width === 320) {
         await page.setViewportSize({ width, height: 200 });
       }
