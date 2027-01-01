@@ -1,5 +1,5 @@
-# The files only the owner can approve: everything but app code and its tests. The same set the merge gate leaves to
-# them: what is outside the folders `open` lists in .kit/merge.json, and what it holds inside those.
+# The files only the owner can approve: everything but app code, its tests and the design mockups. The same set the
+# merge gate leaves to them: what is outside the folders `open` lists in .kit/merge.json, and what it holds inside those.
 # Branch protection on staging requires their approval for these. What has no owner, on purpose, is the code.
 # tests/rules/codeowners.test.ts (APP-3) holds this file to that. The last matching line wins, and a pattern that
 # matches a folder takes everything in it.
@@ -11,6 +11,7 @@
 /app/
 /utils/
 /types/
+/designs/
 
 # Test folders: helpers, setup and fixtures are held, the tests themselves are not.
 tests/ @marcomaza92
@@ -29,6 +30,10 @@ __tests__/ @marcomaza92
 /types/**/tests/**/*.spec.*
 /types/**/__tests__/**/*.test.*
 /types/**/__tests__/**/*.spec.*
+/designs/**/tests/**/*.test.*
+/designs/**/tests/**/*.spec.*
+/designs/**/__tests__/**/*.test.*
+/designs/**/__tests__/**/*.spec.*
 
 # A folder named like a test, such as a snapshot folder, is no test: what is in it stays held.
 **/tests/**/*.test.*/ @marcomaza92
@@ -197,8 +202,12 @@ teardown.*ts @marcomaza92
 teardown.*js @marcomaza92
 *.setup.*ts @marcomaza92
 *.setup.*js @marcomaza92
+*.setup.tsx @marcomaza92
+*.setup.jsx @marcomaza92
 *.teardown.*ts @marcomaza92
 *.teardown.*js @marcomaza92
+*.teardown.tsx @marcomaza92
+*.teardown.jsx @marcomaza92
 global-setup.*ts @marcomaza92
 global-setup.*js @marcomaza92
 global-teardown.*ts @marcomaza92
@@ -255,3 +264,5 @@ supabase @marcomaza92
 /utils/globals/ @marcomaza92
 /tests/rules/ @marcomaza92
 __mocks__/ @marcomaza92
+# The layout rules for designs.
+/designs/README.md @marcomaza92

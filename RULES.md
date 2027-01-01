@@ -22,5 +22,5 @@ IDs: `TS-` and `WEB-` rules hold for any app on this stack; `APP-` rules hold on
 | WEB-1 | No inline `style` on a DOM element; use CSS Modules | lint | `react/forbid-dom-props` in `.eslintrc.json` |
 | WEB-2 | Colours come from the design tokens and corners are square | lint | `cremilo/design-tokens` in `.stylelintrc.json` |
 | APP-1 | `designs/` holds `README.md`, `*.pen`, `design-system/` and `flows/`; those two hold ticket folders of `<screen>.<state>.tsx` mockups (PascalCase allowed in `design-system/`) and `.module.css` | test | `tests/rules/designs-layout.test.ts` |
-| APP-2 | Only a change inside the code folders may merge by rule, and not one that could weaken a check or guards sign-in or data; `.kit/merge.json` lists the folders (`open`) and what is held in them (`kept`) | test | `tests/rules/merge-settings.test.ts` |
+| APP-2 | Only a change inside the code folders (app code, its tests and the design mockups) may merge by rule, and not one that could weaken a check, guards sign-in or data, or edits the layout rules in `designs/README.md`; `.kit/merge.json` lists the folders (`open`) and what is held in them (`kept`) | test | `tests/rules/merge-settings.test.ts` |
 | APP-3 | GitHub asks for the owner's approval on everything outside the code folders, and on what is held inside them | test | `tests/rules/codeowners.test.ts` |
