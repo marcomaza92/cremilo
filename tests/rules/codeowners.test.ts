@@ -261,6 +261,15 @@ const OWNED = [
   "tests/a.test.data/rows.json",
   "app/__tests__/a.test.data/rows.json",
   "app/__tests__/a.spec.ts-snapshots/home.txt",
+  // Vitest snapshots, in a test folder and out of one.
+  "app/__tests__/__snapshots__/page.test.tsx.snap",
+  "utils/entries/__snapshots__/entries.test.ts.snap",
+  // Only TypeScript is unowned in utils/: Next.js or Vite would run some of these in place of a .ts.
+  "utils/entries/entries",
+  ...["js", "jsx", "mjs", "mts", "tsx", "json"].map((extension) => `utils/entries/entries.${extension}`),
+  "utils/entries/__tests__/new.test.mts",
+  "utils/x/tests/new.spec.js",
+  "utils/new.ts/a.js",
   // The layout rules, and what is held among the designs as anywhere else.
   "designs/README.md",
   "designs/.hidden",

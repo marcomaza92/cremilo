@@ -11,6 +11,8 @@
     "(^|/)(tests|__tests__)/(.*/)?(?![^/]*\\.(test|spec)\\.)[^/]+$",
     "(^|/)(tests|__tests__)/(.*/)?[^/]*\\.(test|spec)\\.[^/]*/",
     "(^|/)__mocks__/",
+    "(^|/)__snapshots__/",
+    "^utils/(?!.*\\.ts$)",
     "\\.d\\.[cm]?ts$",
     "(^|/)(pnpm-workspace\\.yaml|pnpmfile\\.[cm]js)$",
     "(^|/)(mise[^/]*\\.toml$|mise(-tasks)?(/|$))",
