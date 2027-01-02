@@ -4,5 +4,6 @@
   "mutate": ["utils/entries/*.ts", "utils/finance/*.ts"],
   "reporters": ["clear-text"],
   "thresholds": { "high": 90, "low": 80, "break": 80 },
-  "incremental": false
+  "incremental": false,
+  "timeoutMS": 60000
 }
