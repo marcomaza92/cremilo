@@ -55,8 +55,10 @@ for (const screen of screens) {
 
         // Every element and line of text stays inside the box that holds it, as a long label or a fixed height would not.
         const spills = await dialog.evaluate((node) => {
-          const holds = (outer: DOMRect, inner: DOMRect) =>
-            inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+          const holds = (outer: DOMRect, inner: DOMRect, slack = 1) =>
+            inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - slack && inner.bottom <= outer.bottom + slack;
+          // A font draws past a tight line box (headings are set at 100%), so text gets some room above and below.
+          const overhang = (element: Element) => Math.max(2, 0.2 * Number.parseFloat(getComputedStyle(element).fontSize));
           const name = (element: Element) => `${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 30) ?? ""}"`;
           return [node, ...Array.from(node.querySelectorAll("*"))].flatMap((element) => {
             const box = element.getBoundingClientRect();
@@ -64,18 +66,22 @@ for (const screen of screens) {
             if (box.width <= 1 && box.height <= 1) return [];
             const found: string[] = [];
             const parent = element === node ? null : element.parentElement;
-            if (parent && !holds(parent.getBoundingClientRect(), box)) found.push(`${name(element)}: outside its holder`);
+            const inline = getComputedStyle(element).display === "inline";
+            if (parent && !holds(parent.getBoundingClientRect(), box, inline ? overhang(element) : 1)) {
+              found.push(`${name(element)}: outside its holder`);
+            }
             for (const child of Array.from(element.childNodes)) {
               if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
               const range = document.createRange();
               range.selectNodeContents(child);
-              if (!Array.from(range.getClientRects()).every((line) => holds(box, line))) found.push(`${name(element)}: text outside it`);
+              const lines = Array.from(range.getClientRects());
+              if (!lines.every((line) => holds(box, line, overhang(element)))) found.push(`${name(element)}: text outside it`);
             }
             // Also catches what has no element, such as a ::after. Content may reach over the bottom border,
             // as a field's press area does. A field scrolls its own text, and an inline element has no client box.
             if (element instanceof HTMLElement && !element.matches("input, select, textarea") && element.clientWidth > 0) {
               const border = Number.parseFloat(getComputedStyle(element).borderBottomWidth);
-              if (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + border + 1) {
+              if (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + border + overhang(element)) {
                 found.push(`${name(element)}: overflows`);
               }
             }
