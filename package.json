@@ -10,7 +10,8 @@
     "test:e2e": "playwright test",
     "test": "vitest run",
     "mutation": "stryker run",
-    "designs:shots": "playwright test -c tools/design-preview/playwright.config.ts"
+    "designs:shots": "playwright test -c tools/design-preview/playwright.config.ts",
+    "qa:compare": "node tools/qa/run.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
