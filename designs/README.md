@@ -11,9 +11,15 @@ pnpm designs:shots
 ```
 
 Playwright opens every mockup under `flows/` at 320, 820 and 1440px and writes
-`reports/designs/<TICKET>/<screen>.<state>.<width>.png`, which git ignores. A run fails if a page logs an error,
-the fonts do not load, the page scrolls sideways or a dialog does not fit. The preview app is in
-`tools/design-preview/`. CI does not run this yet.
+`reports/designs/<TICKET>/<screen>.<state>.<width>.png`, which git ignores. A run fails if:
+
+- a page logs an error, or the fonts do not load;
+- the page scrolls sideways;
+- a button, field or link is under 48px either way;
+- a dialog is hidden, does not fit the window or has less than 8px at either side;
+- anything in a dialog reaches past the dialog or overflows its own box.
+
+The preview app is in `tools/design-preview/`. CI does not run this yet.
 
 ## Layout
 
