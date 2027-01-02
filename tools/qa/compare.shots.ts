@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { SCREENS, type Screen } from "./screens";
 
 const required = (name: string) => {
@@ -29,6 +29,22 @@ async function account() {
   const { error } = await db.auth.signUp({ email, password });
   if (error) throw new Error(`Could not create the test user: ${error.message}`);
   return { email, password };
+}
+
+async function signIn(page: Page, user: { email: string; password: string }, base: string) {
+  try {
+    await page.goto("/login");
+    // Timeouts of their own, so a stuck step fails in here and not with the test's.
+    await page.getByLabel("Email").fill(user.email, { timeout: 15_000 });
+    await page.getByLabel("Password").fill(user.password, { timeout: 15_000 });
+    await page.getByRole("button", { name: "Log in" }).click({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/dashboard$/);
+  } catch (error) {
+    if (!deployed) throw error;
+    // Playwright's messages and page snapshots quote what was typed, and this password is a real one.
+    await page.goto("about:blank").catch(() => undefined);
+    throw new Error(`Could not sign the QA account in at ${base}`);
+  }
 }
 
 /** Takes the picture until two in a row are the same, so a late render is not taken for a difference. */
@@ -59,11 +75,7 @@ async function shoot(browser: Browser, screen: Screen, base: string, width: numb
     if (screen.signedIn) {
       const user = await account();
       email = user.email;
-      await page.goto("/login");
-      await page.getByLabel("Email").fill(user.email);
-      await page.getByLabel("Password").fill(user.password);
-      await page.getByRole("button", { name: "Log in" }).click();
-      await expect(page).toHaveURL(/\/dashboard$/);
+      await signIn(page, user, base);
     }
     await page.goto(screen.path);
     await page.waitForLoadState("networkidle");

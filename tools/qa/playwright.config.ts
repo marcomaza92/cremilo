@@ -37,7 +37,8 @@ export default defineConfig({
   workers: 2,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"], ["html", { open: "never", outputFolder: "../../reports/qa/report" }]],
+  // The HTML report records each step with what was typed, so a deployed account's password stays out of it.
+  reporter: deployed ? [["list"]] : [["list"], ["html", { open: "never", outputFolder: "../../reports/qa/report" }]],
   // No traces: they would hold the deployed account's password and the bypass secret.
   use: { trace: "off" },
   ...(!deployed && baseDir ? { webServer: [build(baseDir, 3111), build("../..", 3112)] } : {}),
