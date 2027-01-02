@@ -122,11 +122,18 @@ describe("APP-2: only code merges by rule, and not what weakens a check or guard
     // Vitest snapshots are what a test expects.
     "app/__tests__/__snapshots__/page.test.tsx.snap",
     "utils/entries/__snapshots__/entries.test.ts.snap",
-    // Next.js looks for these before .ts, so each would replace a mutation-tested file in the build.
+    // Next.js or Vite takes each of these before a .ts, so the build or the tests would run it in place of a
+    // mutation-tested file.
+    "utils/entries/entries",
     "utils/entries/entries.js",
     "utils/entries/entries.mjs",
+    "utils/entries/entries.mts",
     "utils/entries/entries.tsx",
     "utils/finance/calculateROI.js",
+    // Only TypeScript merges by rule in utils/, its tests included.
+    "utils/entries/entries.jsx",
+    "utils/constants/data.json",
+    "utils/entries/__tests__/entries.test.mts",
   ])("keeps %s", (path) => {
     expect(kept(path)).toBe(true);
   });

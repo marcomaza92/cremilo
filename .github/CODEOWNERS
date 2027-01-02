@@ -8,8 +8,12 @@
 * @marcomaza92
 
 # The code folders have no owner. tests/ is one too, and only its test files are left unowned, below.
+# In utils/ only TypeScript is unowned: Next.js and Vite take a .js, .mjs, .mts, .tsx or extensionless file before a
+# .ts, so a new one would be built or tested in place of a mutation-tested file.
 /app/
-/utils/
+/utils/**/*.ts
+# A folder named like TypeScript is not a TypeScript file.
+/utils/**/*.ts/ @marcomaza92
 /types/
 /designs/
 
@@ -22,10 +26,10 @@ __tests__/ @marcomaza92
 /app/**/tests/**/*.spec.*
 /app/**/__tests__/**/*.test.*
 /app/**/__tests__/**/*.spec.*
-/utils/**/tests/**/*.test.*
-/utils/**/tests/**/*.spec.*
-/utils/**/__tests__/**/*.test.*
-/utils/**/__tests__/**/*.spec.*
+/utils/**/tests/**/*.test.ts
+/utils/**/tests/**/*.spec.ts
+/utils/**/__tests__/**/*.test.ts
+/utils/**/__tests__/**/*.spec.ts
 /types/**/tests/**/*.test.*
 /types/**/tests/**/*.spec.*
 /types/**/__tests__/**/*.test.*
@@ -265,9 +269,5 @@ supabase @marcomaza92
 /tests/rules/ @marcomaza92
 __mocks__/ @marcomaza92
 __snapshots__/ @marcomaza92
-# Next.js looks for these before .ts, so a new one would be built in place of a mutation-tested file.
-/utils/**/*.js @marcomaza92
-/utils/**/*.mjs @marcomaza92
-/utils/**/*.tsx @marcomaza92
 # The layout rules for designs.
 /designs/README.md @marcomaza92
