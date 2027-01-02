@@ -17,7 +17,8 @@ Playwright opens every mockup under `flows/` at 320, 820 and 1440px and writes
 - the page scrolls sideways;
 - a button, field or link is under 48px either way;
 - a dialog is hidden, does not fit the window or has less than 8px at either side;
-- anything in a dialog reaches past the dialog or overflows its own box.
+- an element or a line of text in a dialog reaches outside the box that holds it. A dialog that scrolls fails
+  this too, so a mockup that needs one has to teach the check first.
 
 The preview app is in `tools/design-preview/`. CI does not run this yet.
 
