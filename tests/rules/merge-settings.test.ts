@@ -15,7 +15,10 @@ const kept = (path: string) => settings.kept.some((pattern) => new RegExp(patter
 
 /** A call that signs someone in or out, or code that sets up or writes a session. Only reading the user is neither. */
 const SIGNS_IN = [
-  /\.auth\s*\??\.\s*(?!getUser\b)[a-z]/i,
+  // Any use of `auth` but reading the user, which covers keeping it for later.
+  /\.auth\b(?!\s*\??\.\s*getUser\b)/i,
+  // Taking `auth` out of a client by destructuring.
+  /\b(?:const|let|var)\s*\{(?:[^=;]*[{,])?\s*auth\s*[,:}=]/,
   /\bcreateServerClient\b/,
   /\bcookies\b[^;]*from\s*["']next\/headers["']/,
   /\.cookies\s*\.\s*(set|delete)\b/,
@@ -113,6 +116,17 @@ describe("APP-2: only code merges by rule, and not what weakens a check or guard
     // Inside a folder named like a test, such as a snapshot folder.
     "tests/e2e/smoke.spec.ts-snapshots/home.aria.yml",
     "app/__tests__/a.test.data/rows.json",
+    // Also a file named like a test in there, which only the entry for such folders holds.
+    "tests/e2e/smoke.spec.ts-snapshots/home.spec.yml",
+    "app/__tests__/a.test.data/rows.test.json",
+    // Vitest snapshots are what a test expects.
+    "app/__tests__/__snapshots__/page.test.tsx.snap",
+    "utils/entries/__snapshots__/entries.test.ts.snap",
+    // Next.js looks for these before .ts, so each would replace a mutation-tested file in the build.
+    "utils/entries/entries.js",
+    "utils/entries/entries.mjs",
+    "utils/entries/entries.tsx",
+    "utils/finance/calculateROI.js",
   ])("keeps %s", (path) => {
     expect(kept(path)).toBe(true);
   });
@@ -150,6 +164,9 @@ describe("APP-2: server code that signs in, or handles a session, is held under 
     "const client = createServerClient(url, key, options);",
     'import { cookies } from "next/headers";',
     'response.cookies.set("session", token);',
+    "const { auth } = client;\nauth.signInWithPassword();",
+    "const { from, auth: session } = client;",
+    "const a = supabase.auth;",
   ])("sees it in `%s`", (code) => {
     expect(signsIn(code)).toBe(true);
   });
@@ -159,6 +176,7 @@ describe("APP-2: server code that signs in, or handles a session, is held under 
     "const { data: auth } = await db.auth.getUser();\nreturn auth.user.id;",
     'await db.from("transactions").insert(record);',
     'import { headers } from "next/headers";',
+    "const name = post.author.name;",
   ])("does not see it in `%s`", (code) => {
     expect(signsIn(code)).toBe(false);
   });
