@@ -42,34 +42,44 @@ for (const screen of screens) {
       expect(small, "controls under 48px").toEqual([]);
 
       // A dialog covers the window; anything else is shot at its full length.
-      // Found by attribute, so that a hidden dialog fails the fit check instead of passing as no dialog.
-      const dialog = page.locator('[role="dialog"]');
+      // Found by tag or role, shown or not, so that a hidden dialog fails instead of passing as no dialog.
+      const dialog = page.locator('dialog, [role="dialog"], [role="alertdialog"]');
       const open = (await dialog.count()) > 0;
       if (open) {
-        await expect(dialog, "the dialog shows").toBeVisible();
+        const shows = await dialog.evaluate((node) => node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
+        expect(shows, "the dialog shows").toBe(true);
         const box = await dialog.boundingBox();
         // The side margin also catches a dialog the browser has squeezed to the full width.
         const fits = box && box.x >= 8 && box.x + box.width <= width - 8 && box.y >= 0 && box.y + box.height <= height;
         expect(fits, "the dialog fits the window").toBe(true);
 
-        // Nothing reaches past the dialog, or past its own box, as a long label or a fixed height would.
+        // Every element and line of text stays inside the box that holds it, as a long label or a fixed height would not.
         const spills = await dialog.evaluate((node) => {
-          const edge = node.getBoundingClientRect();
-          return [node, ...Array.from(node.querySelectorAll<HTMLElement>("*"))].flatMap((element) => {
+          const holds = (outer: DOMRect, inner: DOMRect) =>
+            inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+          const name = (element: Element) => `${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 30) ?? ""}"`;
+          return [node, ...Array.from(node.querySelectorAll("*"))].flatMap((element) => {
             const box = element.getBoundingClientRect();
-            const outside =
-              box.width > 0 &&
-              (box.left < edge.left - 1 || box.right > edge.right + 1 || box.top < edge.top - 1 || box.bottom > edge.bottom + 1);
-            // A field scrolls its own text, and an inline element or a drawing has no box of its own to overflow.
-            const measured = element instanceof HTMLElement && !element.matches("input, select, textarea") && element.clientWidth > 0;
-            // Content may reach over the box's own border, as a field's press area does, and no further.
-            const style = getComputedStyle(element);
-            const overflows =
-              measured &&
-              (element.scrollWidth > element.clientWidth + Number.parseFloat(style.borderRightWidth) + 1 ||
-                element.scrollHeight > element.clientHeight + Number.parseFloat(style.borderBottomWidth) + 1);
-            const name = `${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 30) ?? ""}"`;
-            return outside || overflows ? [`${name}: ${outside ? "outside the dialog" : "overflows its box"}`] : [];
+            // A box of a pixel or less each way is the usual way to keep words for screen readers only.
+            if (box.width <= 1 && box.height <= 1) return [];
+            const found: string[] = [];
+            const parent = element === node ? null : element.parentElement;
+            if (parent && !holds(parent.getBoundingClientRect(), box)) found.push(`${name(element)}: outside its holder`);
+            for (const child of Array.from(element.childNodes)) {
+              if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
+              const range = document.createRange();
+              range.selectNodeContents(child);
+              if (!Array.from(range.getClientRects()).every((line) => holds(box, line))) found.push(`${name(element)}: text outside it`);
+            }
+            // Also catches what has no element, such as a ::after. Content may reach over the bottom border,
+            // as a field's press area does. A field scrolls its own text, and an inline element has no client box.
+            if (element instanceof HTMLElement && !element.matches("input, select, textarea") && element.clientWidth > 0) {
+              const border = Number.parseFloat(getComputedStyle(element).borderBottomWidth);
+              if (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + border + 1) {
+                found.push(`${name(element)}: overflows`);
+              }
+            }
+            return found;
           });
         });
         expect(spills, "content spilling out").toEqual([]);
