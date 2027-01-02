@@ -87,6 +87,9 @@ export function useUserConfig() {
   const changes = useRef(0);
   const latestFailed = useRef(false);
 
+  // Until the stored settings have been read, the screen holds defaults that must not be saved over them.
+  const ready = !loading && !loadError;
+
   const supabase = createClient();
 
   const load = useCallback(async () => {
@@ -108,13 +111,14 @@ export function useUserConfig() {
 
   const update = useCallback(
     async (patch: Partial<UserConfig>) => {
+      if (!ready) return;
       const change = ++changes.current;
       const next = { ...config, ...patch };
       latestFailed.current = false;
       setConfig(next);
       setError(null);
       setSaving(true);
-      const written = await writeConfig(supabase, next);
+      const written = await writeConfig(createClient(), next);
       // An earlier change that is confirmed late does not replace a later one.
       if (written && change > stored.current.change) stored.current = { config: next, change };
       if (change === changes.current) {
@@ -126,12 +130,13 @@ export function useUserConfig() {
       // the screen shows what is stored, also when an earlier write is confirmed after that.
       if (latestFailed.current) setConfig(stored.current.config);
     },
-    [config] // eslint-disable-line react-hooks/exhaustive-deps
+    [config, ready]
   );
 
   return {
     config,
     loading,
+    ready,
     saving,
     error,
     loadError,

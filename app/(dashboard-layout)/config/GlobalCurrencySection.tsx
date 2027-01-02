@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import ErrorBanner from "@/app/components/ErrorBanner/ErrorBanner";
 import { createClient } from "@/utils/supabase/client";
-import { useUserConfig } from "@/app/hooks/useUserConfig";
 import { Rate } from "@/app/hooks/useRates";
+import { useSharedUserConfig } from "./SharedUserConfig";
 import styles from "./GlobalCurrencySection.module.css";
 
 const CURRENCIES = ["ARS", "USD", "EUR"] as const;
@@ -29,8 +29,8 @@ async function readRates(db: SupabaseClient): Promise<Rate[] | null> {
   }
 }
 
-export default function GlobalCurrencySection() {
-  const { config, loading, saving, error, loadError, update } = useUserConfig();
+export default function GlobalCurrencySection({ loadErrorShownAbove = false }: { loadErrorShownAbove?: boolean }) {
+  const { config, loading, ready, saving, error, loadError, update } = useSharedUserConfig("global-currency");
   const [rates, setRates] = useState<Rate[]>([]);
   const [ratesLoading, setRatesLoading] = useState(true);
   const [ratesFailed, setRatesFailed] = useState(false);
@@ -62,7 +62,7 @@ export default function GlobalCurrencySection() {
 
   return (
     <div className={styles.currency} aria-busy={saving}>
-      {loadError && <ErrorBanner message={loadError} />}
+      {loadError && !loadErrorShownAbove && <ErrorBanner message={loadError} />}
       {error && <ErrorBanner message={error} />}
 
       <div className={styles.currency__row}>
@@ -76,6 +76,7 @@ export default function GlobalCurrencySection() {
             <button
               key={c}
               type="button"
+              disabled={!ready}
               className={`${styles.currency__toggle} ${currency === c ? styles["currency__toggle--active"] : ""}`}
               aria-pressed={currency === c}
               onClick={() => setCurrency(c)}

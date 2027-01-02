@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderAlone, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FormatSection from "../FormatSection";
 import GlobalCurrencySection from "../GlobalCurrencySection";
 import RatesSection from "../RatesSection";
+import { SharedUserConfigProvider } from "../SharedUserConfig";
 
 type Fault = "error" | "throw" | "signed out" | undefined;
 
@@ -94,6 +96,9 @@ beforeEach(() => {
   signedOut = false;
 });
 afterEach(cleanup);
+
+// The settings sections read the state that ConfigPage shares between them.
+const render = (ui: ReactElement) => renderAlone(ui, { wrapper: SharedUserConfigProvider });
 
 function fail(kind: "read" | "write", fault: Fault) {
   if (fault === "signed out") signedOut = true;
