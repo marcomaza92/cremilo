@@ -24,8 +24,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={`${bebasNeue.variable} ${spaceGrotesk.variable}`}>
+    // --font-display is declared on :root, so the headline font has to be set here, not on <body>.
+    <html lang="en" className={bebasNeue.variable}>
+      <body className={spaceGrotesk.variable}>
         {children}
       </body>
     </html>

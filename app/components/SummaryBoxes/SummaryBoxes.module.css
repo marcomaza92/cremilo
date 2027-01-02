@@ -63,7 +63,7 @@
 }
 
 .card__amount {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 28px;
   font-weight: 400;
   letter-spacing: 0.02em;
