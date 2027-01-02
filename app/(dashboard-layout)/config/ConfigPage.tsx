@@ -5,6 +5,7 @@ import { useConfigDeepLink } from "@/app/hooks/useConfigDeepLink";
 import RatesSection from "./RatesSection";
 import FormatSection from "./FormatSection";
 import GlobalCurrencySection from "./GlobalCurrencySection";
+import { SharedUserConfigProvider } from "./SharedUserConfig";
 import styles from "./page.module.css";
 
 function ConfigDeepLinkHandler() {
@@ -60,27 +61,29 @@ const ConfigPage = () => {
           {/* DEV-18/DEV-21 will populate this section */}
         </section>
 
-        <section
-          id="config-section-format"
-          className={styles.page__section}
-          aria-labelledby="format-heading"
-        >
-          <h2 id="format-heading" className={styles.page__sectionTitle}>
-            FORMATO
-          </h2>
-          <FormatSection />
-        </section>
+        <SharedUserConfigProvider>
+          <section
+            id="config-section-format"
+            className={styles.page__section}
+            aria-labelledby="format-heading"
+          >
+            <h2 id="format-heading" className={styles.page__sectionTitle}>
+              FORMATO
+            </h2>
+            <FormatSection />
+          </section>
 
-        <section
-          id="config-section-global-currency"
-          className={styles.page__section}
-          aria-labelledby="global-currency-heading"
-        >
-          <h2 id="global-currency-heading" className={styles.page__sectionTitle}>
-            MONEDA GLOBAL
-          </h2>
-          <GlobalCurrencySection />
-        </section>
+          <section
+            id="config-section-global-currency"
+            className={styles.page__section}
+            aria-labelledby="global-currency-heading"
+          >
+            <h2 id="global-currency-heading" className={styles.page__sectionTitle}>
+              MONEDA GLOBAL
+            </h2>
+            <GlobalCurrencySection loadErrorShownAbove />
+          </section>
+        </SharedUserConfigProvider>
 
         <section
           id="config-section-preferences"
