@@ -187,6 +187,36 @@ test("BUS-06: a replacement that is not set changes nothing", async () => {
   expect(await user.rate(SEEDED)).toBe(tarjeta);
 });
 
+test("BUS-13: a paid entry cannot be moved to a rate at 1.00", async () => {
+  const user = await newUser();
+  const tarjeta = await user.rate(SEEDED, 1500);
+  const unset = await user.rate("EUR");
+  const paid = await user.saved(user.add({ rate_id: tarjeta, is_paid: true }));
+
+  expect((await user.change(paid.id, { rate_id: unset })).error).toMatchObject(refusedAsNotSet);
+  expect(await user.read(paid.id)).toMatchObject({ rate_id: tarjeta, rate_snapshot: 1500 });
+  // So it can still be unpaid.
+  expect((await user.saved(user.change(paid.id, { is_paid: false }))).rate_id).toBe(tarjeta);
+});
+
+test("BUS-13: a rate at 1.00 replaces no rate, used by paid entries only or by none", async () => {
+  const user = await newUser();
+  const tarjeta = await user.rate(SEEDED, 1500);
+  const blue = await user.rate("USD", 1700);
+  const unset = await user.rate("EUR");
+  const paid = await user.saved(user.add({ rate_id: tarjeta, is_paid: true }));
+  await user.db.from("user_config").update({ global_rate_id: blue }).eq("user_id", user.userId);
+
+  for (const old_rate_id of [tarjeta, blue]) {
+    const refused = await user.db.rpc("replace_rate", { old_rate_id, new_rate_id: unset });
+    expect(refused.error).toMatchObject(refusedAsNotSet);
+  }
+  expect(await user.read(paid.id)).toMatchObject({ rate_id: tarjeta, rate_snapshot: 1500 });
+  const config = await user.db.from("user_config").select("global_rate_id").single();
+  expect(config.data?.global_rate_id).toBe(blue);
+  expect(await user.rate("USD")).toBe(blue);
+});
+
 test("BUS-15: a user neither sees nor uses another's entries and rates", async () => {
   const owner = await newUser();
   const other = await newUser();

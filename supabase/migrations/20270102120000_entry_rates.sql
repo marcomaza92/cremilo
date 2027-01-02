@@ -58,6 +58,14 @@ begin
   if tg_op = 'UPDATE' then
     was_paid_usd := old.is_paid and old.currency = 'USD';
     if was_paid_usd and new.is_paid and old.rate_snapshot is not null then
+      -- It keeps its value, and still cannot be moved to a rate that is not set.
+      if new.rate_id is distinct from old.rate_id and exists (
+        select 1 from public.rates
+         where id = new.rate_id and user_id = new.user_id and value = 1
+      ) then
+        raise exception 'The rate is not set: its value is 1.00'
+          using errcode = 'check_violation';
+      end if;
       new.rate_snapshot := old.rate_snapshot;
       return new;
     end if;
@@ -120,6 +128,12 @@ begin
      where o.id = old_rate_id and n.id = new_rate_id
   ) then
     raise exception 'A rate is replaced by another of your own rates'
+      using errcode = 'check_violation';
+  end if;
+
+  -- Checked here too: with no unpaid entry to move, the trigger would not see it.
+  if exists (select 1 from public.rates where id = new_rate_id and value = 1) then
+    raise exception 'The rate is not set: its value is 1.00'
       using errcode = 'check_violation';
   end if;
 
