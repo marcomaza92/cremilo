@@ -6,7 +6,7 @@ import vitest from "../../vitest.config";
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const read = (path: string) => readFileSync(at(path), "utf8");
 
-describe("APP-4: the mutation floor is 80 or more, gives the same answer on any machine, and CI runs it", () => {
+describe("APP-5: the mutation floor is 80 or more, gives the same answer on any machine, and CI runs it", () => {
   const stryker: { thresholds: { break: number }; timeoutMS?: number; incremental?: boolean } = JSON.parse(
     read("stryker.config.json"),
   );
