@@ -6,6 +6,9 @@ export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   test: {
+    // A test that times out counts a mutant as caught, so the timeouts are long (APP-4 in RULES.md).
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     exclude: ["tests/e2e/**", "node_modules/**", ".stryker-tmp/**"],
   },
 });
