@@ -70,12 +70,6 @@ async function shoot(browser: Browser, screen: Screen, base: string, width: numb
         route.continue({ headers: { ...route.request().headers(), "x-vercel-protection-bypass": bypass } }),
       );
     }
-    // Nothing saves to a deployed database from here, whatever a screen's steps do.
-    if (deployed) {
-      await context.route("**/rest/v1/**", (route) =>
-        ["GET", "HEAD", "OPTIONS"].includes(route.request().method()) ? route.continue() : route.abort(),
-      );
-    }
     const page = await context.newPage();
     let email = "";
     if (screen.signedIn) {
@@ -83,8 +77,17 @@ async function shoot(browser: Browser, screen: Screen, base: string, width: numb
       email = user.email;
       await signIn(page, user, base);
     }
+    // Nothing saves to a deployed app or its database from here, whatever a screen's steps do. The app's own forms post
+    // to the app itself, so that is blocked too. Signing in is the one write, which is why this starts after it.
+    if (deployed) {
+      await context.route(
+        (url) => url.origin === new URL(base).origin || url.pathname.startsWith("/rest/v1/"),
+        (route) => (["GET", "HEAD", "OPTIONS"].includes(route.request().method()) ? route.fallback() : route.abort()),
+      );
+    }
     await page.goto(screen.path);
     await page.waitForLoadState("networkidle");
+    expect(new URL(page.url()).pathname, "the screen stayed on its address").toBe(screen.path);
     await screen.steps?.(page);
     await page.waitForLoadState("networkidle");
     await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
@@ -142,6 +145,9 @@ for (const screen of SCREENS) {
           const baseline = testInfo.snapshotPath(name);
           mkdirSync(dirname(baseline), { recursive: true });
           writeFileSync(baseline, before);
+          // The comparer writes no pictures for a difference it reads as smoothing, so both are always kept.
+          writeFileSync(testInfo.outputPath(`preview-${name}`), image);
+          writeFileSync(testInfo.outputPath(`staging-${name}`), before);
           expect.soft(image, `${part} differs here`).toMatchSnapshot(name, { maxDiffPixels: 0, threshold: 0 });
         }
       }

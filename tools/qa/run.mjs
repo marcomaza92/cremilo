@@ -32,6 +32,8 @@ function declared() {
   return here.filter((change) => !known.has(key(change)));
 }
 
+// Pictures of an earlier run would be taken for this one's.
+rmSync("reports/qa/declared", { recursive: true, force: true });
 const env = { ...process.env, QA_DECLARED: JSON.stringify(declared()) };
 const scratch = deployed ? undefined : mkdtempSync(join(tmpdir(), "qa-base-"));
 try {

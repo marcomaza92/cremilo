@@ -33,5 +33,6 @@ changes this file waits for the owner.
 
 To compare a Vercel preview with the staging deployment, set `QA_STAGING_URL`, `QA_PREVIEW_URL`, `QA_EMAIL`,
 `QA_PASSWORD` (an account made only for this) and, for a protected preview, `VERCEL_AUTOMATION_BYPASS_SECRET`.
-Keep them out of the repository. Screens that save data are skipped, because the deployed database is production's.
+Keep them out of the repository. Screens that save data are skipped, because the deployed database is production's, and after
+sign-in every write from the browser to the app or its database is blocked.
 A run against deployed addresses writes no HTML report, which would record the password.
