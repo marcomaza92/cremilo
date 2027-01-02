@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 import { localSupabase } from "../../utils/e2e/localSupabase";
 
 const deployed = !!process.env.QA_STAGING_URL;
+// A failed test would otherwise write the page to error-context.md, typed password and all.
+if (deployed) process.env.PLAYWRIGHT_NO_COPY_PROMPT = "1";
 // Read once: worker processes inherit what the main process found.
 if (!deployed && process.env.TEST_WORKER_INDEX === undefined) {
   const found = localSupabase();

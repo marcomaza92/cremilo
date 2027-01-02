@@ -70,6 +70,12 @@ async function shoot(browser: Browser, screen: Screen, base: string, width: numb
         route.continue({ headers: { ...route.request().headers(), "x-vercel-protection-bypass": bypass } }),
       );
     }
+    // Nothing saves to a deployed database from here, whatever a screen's steps do.
+    if (deployed) {
+      await context.route("**/rest/v1/**", (route) =>
+        ["GET", "HEAD", "OPTIONS"].includes(route.request().method()) ? route.continue() : route.abort(),
+      );
+    }
     const page = await context.newPage();
     let email = "";
     if (screen.signedIn) {
@@ -86,11 +92,17 @@ async function shoot(browser: Browser, screen: Screen, base: string, width: numb
     await page.evaluate(() => document.fonts.ready);
 
     // Each local build has its own user, so their address is painted over.
-    const options = { animations: "disabled" as const, mask: email ? [page.getByText(email)] : [] };
+    const mask = email ? [page.getByText(email), page.locator(`input[value="${email}"]`)] : [];
+    const options = { animations: "disabled" as const, mask };
     const images: Record<string, Buffer> = { screen: await steady(() => page.screenshot({ ...options, fullPage: true })) };
     for (const [name, part] of Object.entries(screen.parts ?? {})) {
       if ((await part(page).count()) > 0) images[name] = await steady(() => part(page).screenshot(options));
     }
+    // Last, because it changes the page: a dialog or a table that scrolls inside itself is cut off above, so lay
+    // everything out in full on a tall window and shoot that too.
+    await page.setViewportSize({ width, height: 3000 });
+    await page.addStyleTag({ content: "*, *::before, *::after { overflow: visible !important; max-height: none !important; }" });
+    images.unclipped = await steady(() => page.screenshot({ ...options, fullPage: true }));
     return images;
   } finally {
     await context.close();
@@ -109,20 +121,29 @@ for (const screen of SCREENS) {
       const preview = await shoot(browser, screen, urls.preview, width);
 
       if (changed) {
+        const folder = testInfo.config.rootDir + "/../../reports/qa/declared";
+        mkdirSync(folder, { recursive: true });
         for (const [side, images] of Object.entries({ staging, preview })) {
           for (const [part, body] of Object.entries(images)) {
-            await testInfo.attach(`${side}-${screen.id}-${part}-${width}`, { body, contentType: "image/png" });
+            writeFileSync(`${folder}/${screen.id}-${part}-${width}-${side}.png`, body);
           }
         }
         return;
       }
       expect(Object.keys(preview).sort(), "the same parts are on both").toEqual(Object.keys(staging).sort());
       for (const [part, image] of Object.entries(preview)) {
-        const name = `${screen.id}-${part}-${width}.png`;
-        const baseline = testInfo.snapshotPath(name);
-        mkdirSync(dirname(baseline), { recursive: true });
-        writeFileSync(baseline, staging[part] ?? Buffer.alloc(0));
-        expect.soft(image, `${part} looks as on staging`).toMatchSnapshot(name, { maxDiffPixels: 0 });
+        const before = staging[part] ?? Buffer.alloc(0);
+        // The two files must be the same to the byte: an image comparer lets faint colour changes through.
+        const same = image.equals(before);
+        expect.soft(same, `${part} looks as on staging`).toBe(true);
+        if (!same) {
+          // Kept for whoever judges the failure, with the comparer's picture of where they differ.
+          const name = `${screen.id}-${part}-${width}.png`;
+          const baseline = testInfo.snapshotPath(name);
+          mkdirSync(dirname(baseline), { recursive: true });
+          writeFileSync(baseline, before);
+          expect.soft(image, `${part} differs here`).toMatchSnapshot(name, { maxDiffPixels: 0, threshold: 0 });
+        }
       }
     });
   }

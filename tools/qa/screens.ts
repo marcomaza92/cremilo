@@ -38,6 +38,8 @@ async function addEntry(page: Page) {
 async function openRateForm(page: Page) {
   await page.getByRole("button", { name: "+ AGREGAR TASA" }).click();
   await expect(page.getByLabel("Nombre de la tasa")).toBeVisible();
+  // The app tries to focus the field on a timer that can fire before it exists, so focus it here on both builds.
+  await page.getByLabel("Nombre de la tasa").focus();
 }
 
 async function addRate(page: Page) {
@@ -62,9 +64,12 @@ const configParts = {
 };
 
 export const SCREENS: Screen[] = [
-  { id: "home", path: "/", signedIn: false },
+  // Every page but these two redirects a signed-out visitor to /login.
   { id: "login", path: "/login", signedIn: false },
   { id: "register", path: "/register", signedIn: false },
+  { id: "home", path: "/", signedIn: true },
+  { id: "about", path: "/about", signedIn: true },
+  { id: "profile", path: "/profile", signedIn: true },
   { id: "dashboard", path: "/dashboard", signedIn: true, parts: dashboardParts },
   { id: "dashboard-new-entry", path: "/dashboard", signedIn: true, steps: openNewEntry },
   { id: "dashboard-entry-added", path: "/dashboard", signedIn: true, steps: addEntry, writes: true, parts: dashboardParts },

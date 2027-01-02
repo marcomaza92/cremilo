@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { SCREENS } from "../../tools/qa/screens";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const changes = JSON.parse(readFileSync(join(root, "app/qa-changes.json"), "utf8")) as Record<string, string>[];
+const changes = JSON.parse(readFileSync(join(root, "tools/qa/changes.json"), "utf8")) as Record<string, string>[];
 
 describe("APP-4: a declared screen change names a design mockup and a screen the comparison opens", () => {
   it("lists the declarations in an array", () => {
