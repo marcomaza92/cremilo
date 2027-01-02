@@ -17,9 +17,8 @@
 .rates__th {
   padding: var(--space-2) var(--space-4);
   font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 13px;
+  font-weight: 400;
   text-transform: uppercase;
   color: var(--color-surface);
   text-align: left;
@@ -106,9 +105,8 @@
   border: 2px solid var(--color-on-surface);
   padding: var(--space-2) var(--space-4);
   font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 18px;
+  font-weight: 400;
   text-transform: uppercase;
   cursor: pointer;
   transition: background-color 0.1s, color 0.1s;
@@ -139,9 +137,8 @@
   background: none;
   padding: var(--space-2) var(--space-4);
   font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 18px;
+  font-weight: 400;
   text-transform: uppercase;
   color: var(--color-on-surface);
   cursor: pointer;
